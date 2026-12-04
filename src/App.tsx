@@ -295,10 +295,15 @@ function TermsPage() {
             Die Website bietet keine medizinische Beratung oder Behandlung.
           </p>
           <p>
-            Der Mitgliederbereich bietet zusätzlich BAYRS Boost mit einem Fokus-Timer
-            und kurzen Ideenimpulsen. Diese Funktionen sind keine Gesundheits- oder
+            Der Mitgliederbereich bietet zusätzlich einen Fokus-Timer und kurze
+            Ideenimpulse. Diese Funktionen sind keine Gesundheits- oder
             Tracker-Anwendung; Timer und Auswahl werden nur im aktiven Browser verarbeitet
             und nicht bei BAYRS gespeichert.
+          </p>
+          <p>
+            Nach der Anmeldung gibt es außerdem das Snake-Minispiel mit drei
+            Geschwindigkeiten. Spielstand und Punktzahl bleiben im Browser und werden
+            nicht gespeichert oder übertragen.
           </p>
 
           <h2>Verfügbarkeit und Änderungen</h2>
@@ -387,13 +392,20 @@ function PrivacyPage() {
             verwenden.
           </p>
 
-          <h2>BAYRS Boost</h2>
+          <h2>Fokus-Timer und Ideenimpulse</h2>
           <p>
             Der Mitgliederbereich bietet einen Fokus-Timer und wechselnde Ideenimpulse.
             Die gewählte Dauer, der Timerstand und der angezeigte Impuls bleiben nur im
             Arbeitsspeicher der geöffneten Seite. BAYRS speichert oder übermittelt diese
             Angaben nicht; beim Neuladen oder Verlassen der Seite gehen sie verloren.
-            BAYRS Boost ist keine Gesundheits- oder medizinische Funktion.
+            Diese Funktionen sind keine Gesundheits- oder medizinischen Angebote.
+          </p>
+          <h2>Snake-Minispiel</h2>
+          <p>
+            Das Spiel läuft vollständig in der geöffneten Seite. Die gewählte
+            Geschwindigkeit, der aktuelle Spielstand und die Punktzahl werden nur im
+            Arbeitsspeicher verarbeitet und nicht gespeichert oder an BAYRS übertragen.
+            Beim Neuladen oder Verlassen der Seite wird das Spiel zurückgesetzt.
           </p>
 
           <h2>Google- und GitHub-Anmeldung</h2>
