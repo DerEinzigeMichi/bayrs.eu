@@ -200,6 +200,8 @@ button { font: inherit; }
 .contact-link { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 18px; min-height: 48px; color: #b6d2ff; font-size: 15px; font-weight: 650; border-bottom: 1px solid #7694be; }
 .contact-link span { color: var(--blue); }
 .contact-orb { position: absolute; right: 12%; top: 56px; width: 240px; height: 240px; border-radius: 50%; display: grid; place-items: center; color: #fff; font: 700 84px var(--display); background: radial-gradient(circle at 34% 29%, #ffb18e, #f0794f 58%, #bd4d37); box-shadow: inset -14px -20px 34px #78321c60, 0 24px 60px #09152850; }
+.brand-logo-frame { position: absolute; top: 50%; right: 12%; width: clamp(180px, 21vw, 250px); aspect-ratio: 1; margin: 0; transform: translateY(-50%); overflow: hidden; border: 1px solid #ffffffa8; border-radius: 26px; background: #fff; box-shadow: 0 24px 60px #09152855; }
+.brand-logo-frame img { display: block; width: 100%; height: 100%; object-fit: cover; }
 
 .site-footer { min-height: 92px; padding: 20px max(6.5%, calc((100% - 1200px) / 2)); background: #101a2b; border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 20px; }
 .site-footer .wordmark { font-size: 25px; }
@@ -233,6 +235,31 @@ button { font: inherit; }
 .legal-copy p { margin: 8px 0; }
 .legal-copy strong { color: var(--ink); font-weight: 650; }
 .legal-copy a { color: #a9cbff; text-decoration: underline; text-underline-offset: 3px; }
+
+.account-page { max-width: 760px; min-height: calc(100vh - 168px); margin: 0 auto; padding: 78px 24px 96px; }
+.account-page h1 { font-size: clamp(48px, 8vw, 76px); line-height: 1.05; letter-spacing: -.06em; margin: 22px 0 30px; }
+.account-panel, .account-notice { padding: 28px; border: 1px solid var(--line); border-radius: 20px; background: #1c2a3e; color: #d0d9e8; }
+.account-form { display: grid; gap: 20px; }
+.account-form label { display: grid; gap: 8px; color: var(--ink); font-size: 14px; font-weight: 600; }
+.account-form input { width: 100%; min-height: 48px; padding: 10px 13px; border: 1px solid #52647e; border-radius: 10px; background: #142035; color: var(--ink); font: inherit; }
+.account-form input:focus-visible { outline: 3px solid #8bb9ff; outline-offset: 2px; }
+.account-form small { color: #bdc9da; font-size: 12px; font-weight: 400; }
+.account-button { min-height: 48px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--blue-button); color: #fff; font: 650 14px var(--display); cursor: pointer; }
+.account-button:disabled { opacity: .6; cursor: wait; }
+.account-button.secondary { width: 100%; border: 1px solid #657793; background: transparent; }
+.account-delete-button { min-height: 44px; margin-top: 18px; padding: 0 17px; border: 1px solid #f08a8a; border-radius: 999px; background: transparent; color: #ffd1d5; font: 650 14px var(--display); cursor: pointer; }
+.account-delete-button:hover { background: #4a2d37; }
+.account-delete-button:disabled { opacity: .6; cursor: wait; }
+.account-delete-note { color: #bdc9da; font-size: 13px; line-height: 1.6; }
+.account-divider { margin: 22px 0; color: #aebbd0; font: 11px var(--mono); text-align: center; }
+.account-google-note { color: #bdc9da; font-size: 13px; line-height: 1.6; margin: 22px 0 0; text-align: center; }
+.account-links { display: flex; justify-content: space-between; gap: 15px; margin-top: 20px; }
+.account-links button { padding: 8px 0; border: 0; background: transparent; color: #a9cbff; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; font: inherit; }
+.account-status, .account-error { padding: 13px 16px; border-radius: 10px; line-height: 1.6; }
+.account-status { background: #1d3b3b; color: #b9f4dc; }
+.account-error { background: #4a2d37; color: #ffd1d5; overflow-wrap: anywhere; }
+.account-legal { color: #bdc9da; font-size: 13px; line-height: 1.7; margin-top: 24px; }
+.account-legal a { color: #a9cbff; text-decoration: underline; }
 
 @media (min-width: 1500px) {
   .hero { min-height: 740px; }
@@ -302,6 +329,7 @@ button { font: inherit; }
   .service-card p { font-size: 14px; }
   .contact-section { min-height: 365px; padding: 75px 24px; }
   .contact-orb { width: 135px; height: 135px; font-size: 49px; top: auto; right: -25px; bottom: -27px; opacity: .8; }
+  .brand-logo-frame { position: relative; top: auto; right: auto; width: clamp(120px, 40vw, 165px); margin: 34px 0 0 auto; transform: none; border-radius: 19px; }
   .about-page { min-height: 0; padding: 64px 24px 72px; grid-template-columns: 1fr; gap: 30px; }
   .about-copy h1, .contact-page h1, .legal-page h1 { font-size: clamp(54px, 14vw, 78px); letter-spacing: -.065em; }
   .hero-portrait { justify-self: center; max-width: 440px; height: min(118vw, 500px); border-radius: 24px; }
@@ -309,6 +337,8 @@ button { font: inherit; }
   .contact-page .contact-orb { width: 135px; height: 135px; font-size: 49px; top: auto; right: -25px; bottom: -27px; }
   .legal-page { padding: 64px 20px 80px; }
   .legal-copy { padding: 24px 21px; border-radius: 16px; font-size: 14px; }
+  .account-page { padding: 64px 20px 80px; }
+  .account-panel, .account-notice { padding: 22px 18px; }
   .site-footer { padding: 22px 24px; flex-wrap: wrap; gap: 12px 18px; }
   .site-footer > span { order: 3; width: 100%; font-size: 9px; }
   .site-footer nav { gap: 13px; }

@@ -12,6 +12,8 @@ export default defineConfig({
         contact: "contact.html",
         imprint: "impressum.html",
         privacy: "datenschutz.html",
+        terms: "nutzungsbedingungen.html",
+        account: "konto.html",
       },
     },
   },

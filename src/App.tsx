@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import AuthPage from "./AuthPage";
+import bayrsLogo from "./assets/bayrs-logo.jpg";
 import michaelPortrait from "./assets/michael-bayr.jpg";
 
 const interests = [
@@ -29,6 +31,7 @@ function Header({ currentPage }: { currentPage: string }) {
     { href: "./", label: "Startseite", page: "home", className: "nav-home" },
     { href: "./about.html", label: "Über mich", page: "about" },
     { href: "./contact.html", label: "Kontakt", page: "contact" },
+    { href: "./konto.html", label: "Konto", page: "account" },
   ];
 
   return (
@@ -91,6 +94,7 @@ function Footer() {
       <nav aria-label="Rechtliche Informationen">
         <a href="./impressum.html">Impressum</a>
         <a href="./datenschutz.html">Datenschutz</a>
+        <a href="./nutzungsbedingungen.html">Nutzungsbedingungen</a>
       </nav>
     </footer>
   );
@@ -172,7 +176,9 @@ function HomePage() {
         <a href="./contact.html" className="contact-link">
           Zur Kontaktseite <span aria-hidden="true">↗</span>
         </a>
-        <div className="contact-orb" aria-hidden="true">B.</div>
+        <figure className="brand-logo-frame">
+          <img src={bayrsLogo} alt="BAYRS-Logo mit stilisiertem B und Schriftzug" />
+        </figure>
       </section>
     </>
   );
@@ -236,10 +242,94 @@ function ImprintPage() {
         <div className="legal-copy">
           <h2>Offenlegung gemäß § 25 Mediengesetz</h2>
           <p><strong>Medieninhaber:</strong> Michael Bayr</p>
-          <p><strong>Wohnort:</strong> Nähe Wien, Österreich</p>
+          <p><strong>Wohnort:</strong> Stockerau, Österreich</p>
           <p><strong>Grundlegende Richtung:</strong> Persönliches Portfolio und Darstellung des Medieninhabers.</p>
           <p>Diese Website dient der persönlichen Präsentation. Es werden keine entgeltlichen Leistungen angeboten.</p>
           <p><strong>Kontakt:</strong> <a href="mailto:bayrs.eu@gmail.com">bayrs.eu@gmail.com</a></p>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function TermsPage() {
+  return (
+    <div className="inner-page">
+      <section className="legal-page" data-reveal>
+        <span className="section-label">INFORMATIONEN</span>
+        <h1>Nutzungsbedingungen</h1>
+        <div className="legal-copy">
+          <p><strong>Stand:</strong> 4. Dezember 2026</p>
+
+          <h2>Geltungsbereich und aktueller Umfang</h2>
+          <p>
+            Diese Bedingungen gelten für die Nutzung von bayrs.eu und der dort
+            angebotenen Konto-Anmeldung. Die Website ist ein persönliches Portfolio.
+            Es werden derzeit keine kostenpflichtigen Leistungen angeboten. Die
+            Konto-Seite ermöglicht eine Anmeldung über Google und – sofern ausdrücklich
+            freigeschaltet – GitHub. Der geplante Tracker ist noch nicht verfügbar.
+          </p>
+
+          <h2>Konto und Anmeldung</h2>
+          <p>
+            Für die Anmeldung wird ein Konto beim ausgewählten Anbieter benötigt. Das
+            Passwort dieses Anbieters wird nicht an BAYRS übermittelt. Supabase Auth
+            verarbeitet die für die Anmeldung erforderlichen Konto- und Sitzungsdaten;
+            Einzelheiten stehen in der{" "}
+            <a href="./datenschutz.html">Datenschutzerklärung</a>. Die Nutzung des
+            Google- oder GitHub-Kontos unterliegt zusätzlich den Bedingungen des
+            jeweiligen Anbieters.
+          </p>
+          <p>
+            Nutzerinnen und Nutzer müssen ihre Zugangsdaten und angemeldeten Geräte
+            schützen und dürfen die Website nicht missbräuchlich nutzen, insbesondere
+            keine Schutzmaßnahmen umgehen, andere Personen beeinträchtigen oder
+            rechtswidrige Inhalte übermitteln.
+          </p>
+
+          <h2>Keine Tracker- oder Gesundheitsfunktion</h2>
+          <p>
+            Der geplante Tracker ist nicht freigeschaltet. Über diese Website können
+            derzeit keine Tracker-Einträge oder Gesundheitsdaten gespeichert werden.
+            Bitte übermittle solche Daten nicht über die Konto-Seite oder per E-Mail.
+            Die Website bietet keine medizinische Beratung oder Behandlung.
+          </p>
+
+          <h2>Verfügbarkeit und Änderungen</h2>
+          <p>
+            Die Website wird im derzeitigen Umfang bereitgestellt und kann geändert,
+            vorübergehend eingeschränkt oder eingestellt werden, etwa für Wartung oder
+            aus Sicherheitsgründen. Eine jederzeitige Verfügbarkeit wird nicht
+            zugesichert. Zwingende gesetzliche Ansprüche und Haftungsregeln bleiben
+            unberührt; diese Bedingungen schließen keine Haftung aus, soweit ein
+            Ausschluss gesetzlich unzulässig wäre.
+          </p>
+
+          <h2>Konto löschen</h2>
+          <p>
+            Angemeldete Nutzer können ihr BAYRS-Konto über die Schaltfläche „BAYRS-Konto
+            und BAYRS-Daten löschen“ auf der Konto-Seite endgültig löschen. Dabei wird
+            nur der BAYRS-Auth-Datensatz gelöscht und die Freigabe widerrufen, die
+            jeder verknüpfte Google- oder GitHub-Anbieter BAYRS erteilt hat. Das Google- oder
+            GitHub-Konto, dessen Einstellungen und andere dort gespeicherte Daten werden
+            nicht verändert. Bestehende BAYRS-Sitzungen werden beendet; bereits ausgegebene
+            Zugriffstoken können bis zu ihrem konfigurierten Ablauf noch gültig sein.
+            Die Aktion kann nicht rückgängig gemacht werden.
+            Anbieter können Sicherungen oder Sicherheitsprotokolle nach ihren eigenen
+            Aufbewahrungsregeln befristet weiterführen. Details stehen in der{" "}
+            <a href="./datenschutz.html">Datenschutzerklärung</a>.
+          </p>
+
+          <h2>Kontakt</h2>
+          <p>
+            Michael Bayr, Stockerau, Österreich<br />
+            <a href="mailto:bayrs.eu@gmail.com">bayrs.eu@gmail.com</a>
+          </p>
+          <p>
+            Diese Nutzungsbedingungen beschreiben nur den derzeitigen Funktionsumfang.
+            Sie ersetzen keine individuelle Rechtsberatung und begründen keine
+            Zusicherung rechtlicher Vollständigkeit.
+          </p>
         </div>
       </section>
     </div>
@@ -254,7 +344,7 @@ function PrivacyPage() {
         <h1>Datenschutz</h1>
         <div className="legal-copy">
           <h2>Verantwortlicher</h2>
-          <p>Michael Bayr, Nähe Wien, Österreich</p>
+          <p>Michael Bayr, Stockerau, Österreich</p>
           <p><a href="mailto:bayrs.eu@gmail.com">bayrs.eu@gmail.com</a></p>
 
           <h2>Hosting und Verbindungsdaten</h2>
@@ -279,9 +369,133 @@ function PrivacyPage() {
 
           <h2>Cookies, Analyse und externe Inhalte</h2>
           <p>
-            Diese Website setzt derzeit keine eigenen Cookies, keine Webanalyse und kein
-            Werbetracking ein. Es werden keine externen Schriftarten oder eingebetteten
-            Inhalte geladen. Die Darstellung verwendet lokal verfügbare Systemschriften.
+            Diese Website setzt derzeit keine Webanalyse, kein Werbetracking und keine
+            eigenen Cookies ein. Es wird kein Google-Analytics- oder Google-Tag-Code
+            geladen und es werden keine Analytics-Daten an Google gesendet. Deshalb gibt
+            es derzeit auch keinen Analytics-Cookie-Banner. Sollten Analyse- oder
+            Werbedienste später hinzukommen, werden sie nicht vor einer dafür nötigen
+            Einwilligung aktiviert. Es werden keine externen Schriftarten oder
+            eingebetteten Inhalte geladen; die Darstellung verwendet Systemschriften.
+            Bei einer von dir gestarteten Anmeldung können Google und Supabase auf
+            ihren eigenen Seiten und Domains eigene technische Speichermechanismen
+            verwenden.
+          </p>
+
+          <h2>Google- und GitHub-Anmeldung</h2>
+          <p>
+            Die Konto-Seite ist auf Anmeldung über Google und/oder GitHub ausgelegt.
+            Die jeweilige Methode ist erst verfügbar, wenn sie in Supabase eingerichtet
+            und für den Website-Build aktiviert wurde. Ohne Supabase-Projektkonfiguration
+            werden über die Konto-Seite keine Login-Daten übertragen. Bei erfolgreicher
+            OAuth-Anmeldung verarbeitet Supabase Auth eine stabile Anbieterkennung,
+            Sitzungsdaten und – abhängig von Anbieter und Freigabe – E-Mail-Adresse und
+            Profilangaben.
+          </p>
+          <p>
+            Für Google wird nur der Login-Bereich mit den Scopes <code>openid</code>,{" "}
+            <code>email</code> und <code>profile</code> angefordert. BAYRS fordert
+            damit keinen Zugriff auf Gmail, Drive, Kalender oder andere Google APIs an
+            und verwendet keine Google-Login-Daten für Werbung oder Analytics. Das
+            Anbieter-Passwort wird nicht an BAYRS übermittelt. Google verarbeitet die
+            Anmeldung selbst; nach der Freigabe übermittelt der OAuth-Ablauf die für
+            Authentifizierung und Konto notwendige Kennung und freigegebenen Angaben an
+            Supabase Auth. Die Anmeldung ist nicht anonym: Projektverantwortliche können
+            je nach Supabase-Zugriffsrechten Konto-ID, Anbieterkennung, E-Mail-Adresse,
+            Profilangaben und Auth-Metadaten sehen.
+          </p>
+          <p>
+            Die Anmeldung verwendet den Authorization-Code-Flow mit PKCE. Der einmalige,
+            kurzlebige Rückgabe-Code erscheint beim Rücksprung vorübergehend in der
+            Konto-URL. Dadurch erhält der Hosting-Anbieter beim Aufruf der Rücksprung-
+            Seite auch eine Anfrage mit diesem Code; ob und wie solche Anfragen in
+            Hosting-Protokollen gespeichert werden, richtet sich nach den Regeln des
+            Hosting-Anbieters. Der Code ist kurzlebig und einmalig verwendbar. Die
+            Konto-Seite setzt eine Referrer-Richtlinie, damit er nicht zusätzlich als
+            Referrer an weitere Ressourcen weitergegeben wird. Der Code allein reicht
+            ohne den im selben Browser gespeicherten PKCE-Prüfwert nicht zum Abschluss
+            der Anmeldung. Der Supabase-JavaScript-Client speichert die angemeldete
+            Sitzung im Browser-Speicher, damit sie Seitenneuladungen übersteht. Das ist
+            keine HttpOnly-Cookie-Sitzung: Browser-Skripte derselben Website können auf
+            diesen Speicher zugreifen. Auf gemeinsam genutzten Geräten solltest du dich
+            abmelden und den Browserzugriff schützen.
+          </p>
+          <p>
+            Die Gültigkeitsdauer einer Sitzung richtet sich nach den Supabase-Auth-
+            Einstellungen. Supabase-Sitzungen laufen standardmäßig nicht automatisch
+            nach kurzer Zeit ab; sie enden etwa durch Abmeldung oder Widerruf. Um eine
+            weitere Anmeldung zu verhindern, kannst du BAYRS in den{" "}
+            <a href="https://myaccount.google.com/connections" target="_blank" rel="noreferrer">
+              Verbindungen deines Google-Kontos
+            </a>{" "}
+            oder den autorisierten Anwendungen deines GitHub-Kontos entfernen. Eine
+            reine Widerrufung beim Anbieter löscht nicht automatisch das BAYRS-Konto.
+            Die Kontolöschung über die Konto-Seite widerruft zusätzlich alle Freigaben
+            der verknüpften Google- und GitHub-Anbieter und beendet alle BAYRS-
+            Aktualisierungssitzungen. Bereits ausgegebene Zugriffstoken können bis zu
+            ihrem konfigurierten Ablauf noch gültig sein.
+          </p>
+          <p>
+            Supabase Auth verarbeitet die Kontodaten zur Bereitstellung der angeforderten
+            Anmeldung und des Kontos. Authentifizierungs- und Sicherheitsdaten können
+            außerdem zur Absicherung und zum Betrieb des Dienstes verarbeitet werden.
+            Kontodaten bleiben grundsätzlich bestehen, solange das Konto besteht; bei
+            einer Löschung können Sicherungen oder Sicherheitsprotokolle gemäß den
+            Aufbewahrungsregeln des Anbieters noch befristet weiterbestehen. Die konkrete
+            Frist hängt von den aktuellen Supabase-Einstellungen und Vertragsbedingungen
+            ab. Supabase stellt Informationen zu{" "}
+            <a href="https://supabase.com/legal/customer-resources/data-processing-addendum" target="_blank" rel="noreferrer">
+              Auftragsverarbeitung und Übermittlungen
+            </a>{" "}
+            bereit.
+          </p>
+          <p>
+            Die Rechtsgrundlage für die von dir gestartete Konto- und Anmeldefunktion
+            ist – soweit die Verarbeitung zur Bereitstellung der angeforderten Funktion
+            erforderlich ist – Art. 6 Abs. 1 lit. b DSGVO. Sicherheitsmaßnahmen und
+            Missbrauchsabwehr können auf Art. 6 Abs. 1 lit. f DSGVO beruhen. Ob eine
+            konkrete Verarbeitung davon gedeckt ist, hängt von der tatsächlich
+            verfügbaren Kontofunktion und ihrer Ausgestaltung ab.
+          </p>
+          <p>
+            Das Frontend bietet derzeit keine E-Mail-/Passwort-Formulare. Laut zuletzt
+            geprüftem Supabase-Dashboard war der E-Mail/Passwort-Provider im Backend
+            jedoch noch aktiviert. Solange er dort aktiv ist, kann Supabase auch
+            E-Mail-Anmeldedaten verarbeiten, wenn jemand diesen Auth-Endpunkt direkt
+            verwendet. Um die Konfiguration tatsächlich auf OAuth zu beschränken, muss
+            dieser Provider im Supabase-Dashboard deaktiviert werden. Die hinterlegte
+            Gmail-SMTP-Verbindung war bei der letzten Prüfung nicht funktionsfähig und
+            ist für OAuth nicht erforderlich.
+          </p>
+          <p>
+            Google und GitHub verarbeiten Anmeldedaten nach ihren eigenen
+            Datenschutzbestimmungen. Google-Login nutzt nur die nötigen Anmeldedaten,
+            keine zusätzlichen Google-Daten-APIs. Weitere Informationen stehen in
+            Googles{" "}
+            <a href="https://policies.google.com/privacy?hl=de" target="_blank" rel="noreferrer">
+              Datenschutzerklärung
+            </a>{" "}
+            und der{" "}
+            <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noreferrer">
+              Google API Services User Data Policy
+            </a>{" "}
+            sowie in GitHubs{" "}
+            <a href="https://docs.github.com/en/site-policy/privacy-policies/github-privacy-statement" target="_blank" rel="noreferrer">
+              Datenschutzerklärung
+            </a>
+            . Je nach Anbieter, Unterauftragnehmern und Support kann eine Verarbeitung
+            außerhalb des EWR stattfinden. Der für Supabase gewählte Serverstandort
+            Frankfurt allein belegt nicht, dass alle Verarbeitungsschritte ausschließlich
+            im EWR erfolgen. Maßgeblich sind die aktuellen Anbieterunterlagen und die
+            konkrete Vertrags- und Kontokonfiguration.
+          </p>
+
+          <h2>Weitere Funktionen und Sicherheitsgrenzen</h2>
+          <p>
+            Der Tracker ist noch nicht eingerichtet und speichert derzeit keine
+            Gesundheitsdaten. Clientseitige Verschlüsselung und Datenbank-
+            Zugriffsregeln für Tracker-Inhalte sind noch nicht implementiert. Deshalb
+            werden keine verschlüsselten oder anonymen Tracker-Daten behauptet und es
+            dürfen derzeit keine solchen Daten eingegeben oder verarbeitet werden.
           </p>
 
           <h2>Kontakt per E-Mail</h2>
@@ -294,12 +508,35 @@ function PrivacyPage() {
           <h2>Deine Rechte</h2>
           <p>
             Im Rahmen der geltenden Datenschutzbestimmungen hast du insbesondere Rechte
-            auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung und
-            Widerspruch. Du kannst dich außerdem bei der österreichischen
+            auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung,
+            Datenübertragbarkeit und Widerspruch, soweit die gesetzlichen Voraussetzungen
+            erfüllt sind. Soweit eine Verarbeitung auf Einwilligung beruht, kannst du
+            diese jederzeit mit Wirkung für die Zukunft widerrufen. Du kannst dich
+            außerdem bei der österreichischen
             Datenschutzbehörde beschweren. Informationen dazu gibt es auf der{" "}
             <a href="https://www.dsb.gv.at/" target="_blank" rel="noreferrer">
               Website der Datenschutzbehörde
             </a>.
+          </p>
+          <p>
+            Dein BAYRS-Konto kannst du direkt auf der Konto-Seite über „BAYRS-Konto
+            und BAYRS-Daten löschen“ löschen. Die Funktion widerruft ausschließlich die
+            OAuth-Freigaben, die verknüpfte Google- und GitHub-Anbieter BAYRS erteilt haben, und
+            löscht den BAYRS-Anmeldedatensatz bei Supabase. Sie löscht nicht dein Google- oder
+            GitHub-Konto und ändert weder dessen Zugangsdaten noch andere dort
+            gespeicherte Daten. Die Verarbeitung wird nur ausgeführt, wenn die
+            Freigaben widerrufen werden konnten. Du bestätigst jeden verknüpften Anbieter
+            erneut; die dafür erhaltenen Sitzungstoken werden während des Vorgangs
+            vorübergehend im Session-Speicher des Browsers gehalten und anschließend
+            entfernt. Sie werden an eine Supabase Edge Function übermittelt, die jede
+            Identität prüft, die Freigaben widerruft und die BAYRS-
+            Aktualisierungssitzungen beendet. Bereits ausgegebene Zugriffstoken können
+            bis zu ihrem konfigurierten Ablauf noch gültig sein. Der Löschcode speichert und
+            protokolliert diese Tokens nicht. Supabase-Backups und Sicherheitsprotokolle können nach den
+            Aufbewahrungsregeln des Anbieters befristet weiterbestehen. Der Tracker ist
+            nicht verfügbar und es bestehen derzeit keine BAYRS-Tracker-Einträge.
+            Andere Datenschutzanfragen kannst du an{" "}
+            <a href="mailto:bayrs.eu@gmail.com">bayrs.eu@gmail.com</a> richten.
           </p>
         </div>
       </section>
@@ -313,6 +550,10 @@ function App() {
     ? "about"
     : page === "contact.html"
       ? "contact"
+      : page === "konto.html"
+        ? "account"
+      : page === "nutzungsbedingungen.html"
+        ? "terms"
       : page === undefined || page === "" || page === "index.html"
         ? "home"
         : "";
@@ -328,8 +569,14 @@ function App() {
     case "impressum.html":
       content = <ImprintPage />;
       break;
+    case "nutzungsbedingungen.html":
+      content = <TermsPage />;
+      break;
     case "datenschutz.html":
       content = <PrivacyPage />;
+      break;
+    case "konto.html":
+      content = <AuthPage />;
       break;
     default:
       content = <HomePage />;
