@@ -55,6 +55,149 @@ function parseDeletionFlow(raw: string): AccountDeletionFlow | null {
   };
 }
 
+const boostPrompts = [
+  "Vereinfache heute einen kleinen Ablauf.",
+  "Skizziere eine Idee in drei Kästchen.",
+  "Schreib den nächsten Projektschritt in genau einem Satz.",
+  "Baue einen winzigen Prototyp statt lange zu planen.",
+  "Finde eine Sache, die du heute weglassen kannst.",
+  "Mach aus einer nervigen Kleinigkeit einen besseren Ablauf.",
+];
+
+const focusDurations = [5, 15, 25] as const;
+
+function formatFocusTime(totalSeconds: number) {
+  const minutes = Math.floor(totalSeconds / 60).toString().padStart(2, "0");
+  const seconds = (totalSeconds % 60).toString().padStart(2, "0");
+  return `${minutes}:${seconds}`;
+}
+
+function BayrsBoost() {
+  const [duration, setDuration] = useState<number>(15);
+  const [secondsRemaining, setSecondsRemaining] = useState(15 * 60);
+  const [running, setRunning] = useState(false);
+  const [completed, setCompleted] = useState(false);
+  const [promptIndex, setPromptIndex] = useState(0);
+  const progress = Math.round(((duration * 60 - secondsRemaining) / (duration * 60)) * 100);
+
+  useEffect(() => {
+    if (!running) return;
+    if (secondsRemaining === 0) {
+      setRunning(false);
+      setCompleted(true);
+      return;
+    }
+
+    const timerId = window.setTimeout(() => {
+      setSecondsRemaining((current) => Math.max(0, current - 1));
+    }, 1000);
+    return () => window.clearTimeout(timerId);
+  }, [running, secondsRemaining]);
+
+  function chooseDuration(minutes: number) {
+    setRunning(false);
+    setCompleted(false);
+    setDuration(minutes);
+    setSecondsRemaining(minutes * 60);
+  }
+
+  function showAnotherPrompt() {
+    const nextIndex = Math.floor(Math.random() * boostPrompts.length);
+    setPromptIndex((current) => nextIndex === current
+      ? (nextIndex + 1) % boostPrompts.length
+      : nextIndex);
+  }
+
+  return (
+    <section className="boost-card" aria-labelledby="boost-title">
+      <div className="boost-copy">
+        <span className="boost-kicker">DEIN MITGLIEDER-EXTRA <span aria-hidden="true">✦</span></span>
+        <h2 id="boost-title">BAYRS <span>Boost</span></h2>
+        <p className="boost-description">
+          Ein kleiner Fokus-Sprint und ein frischer Ideenimpuls — für den nächsten Schritt,
+          nicht den perfekten Plan.
+        </p>
+        <div className="boost-prompt">
+          <div className="boost-prompt-meta">
+            <span>IDEENIMPULS</span>
+            <span>{String(promptIndex + 1).padStart(2, "0")} / {String(boostPrompts.length).padStart(2, "0")}</span>
+          </div>
+          <p>{boostPrompts[promptIndex]}</p>
+          <button className="boost-refresh" type="button" onClick={showAnotherPrompt}>
+            Neuer Impuls <span aria-hidden="true">↗</span>
+          </button>
+        </div>
+      </div>
+
+      <div className="boost-timer">
+        <div className="boost-timer-heading">
+          <span>FOKUS-SPRINT</span>
+          <span className={running ? "boost-state is-running" : "boost-state"}>
+            {running ? "LÄUFT" : "BEREIT"}
+          </span>
+        </div>
+        <div className="boost-clock" aria-label={`${formatFocusTime(secondsRemaining)} verbleibend`}>
+          {formatFocusTime(secondsRemaining)}
+        </div>
+        <div
+          className="boost-progress"
+          role="progressbar"
+          aria-label="Fortschritt des Fokus-Sprints"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={progress}
+        >
+          <span style={{ width: `${progress}%` }} />
+        </div>
+        <div className="boost-presets" role="group" aria-label="Dauer des Fokus-Sprints">
+          {focusDurations.map((minutes) => (
+            <button
+              aria-pressed={duration === minutes}
+              key={minutes}
+              onClick={() => chooseDuration(minutes)}
+              type="button"
+            >
+              {minutes} min
+            </button>
+          ))}
+        </div>
+        <div className="boost-controls">
+          <button
+            className="account-button boost-start"
+            disabled={secondsRemaining === 0}
+            onClick={() => setRunning((current) => !current)}
+            type="button"
+          >
+            {running ? "Pause" : "Sprint starten"}
+          </button>
+          <button
+            className="boost-reset"
+            onClick={() => {
+              setRunning(false);
+              setCompleted(false);
+              setSecondsRemaining(duration * 60);
+            }}
+            type="button"
+          >
+            Zurücksetzen
+          </button>
+        </div>
+        <p className="boost-status" role="status">
+          {completed
+            ? "Sprint geschafft — stark gemacht!"
+            : running
+              ? "Eine Sache. Ein Schritt. Du schaffst das."
+              : "Der Timer läuft nur hier im Browser."}
+        </p>
+      </div>
+
+      <p className="boost-privacy">
+        Keine Fokusdaten werden gespeichert oder an BAYRS übertragen.
+      </p>
+    </section>
+  );
+}
+
 export default function AuthPage() {
   const [session, setSession] = useState<Session | null>(null);
   const [notice, setNotice] = useState("");
@@ -291,61 +434,96 @@ export default function AuthPage() {
 
   return (
     <div className="inner-page">
-      <section className="account-page" data-reveal>
-        <span className="section-label">BAYRS / KONTO</span>
-        <h1>Dein Konto</h1>
+      <section className="account-page">
+        <div className="account-heading" data-reveal>
+          <span className="section-label">BAYRS / MITGLIEDERBEREICH</span>
+          <h1>Mehr als <span>Login.</span></h1>
+          <p>Ein kleiner digitaler Boost für gute Ideen und fokussierte nächste Schritte.</p>
+        </div>
         {supabaseConfigMissing ? (
-          <div className="account-notice" role="status">
-            Diese Website enthält noch keine Supabase-Projekt-URL und keinen Publishable Key.
-            Die Anmeldung ist deaktiviert; es werden keine Login-Daten übertragen.
+          <div className="account-notice" data-reveal role="status">
+            <strong>Anmeldung noch nicht eingerichtet</strong>
+            <p>Die Anmeldung ist deaktiviert; es werden keine Login-Daten übertragen.</p>
           </div>
         ) : accountDeleted ? (
-          <div className="account-notice" role="status">
+          <div className="account-notice" data-reveal role="status">
             {notice || "Das BAYRS-Konto wurde gelöscht."}
           </div>
         ) : session ? (
-          <div className="account-panel">
-            <p>Angemeldet als <strong>{session.user.email}</strong>.</p>
-            <p>Der Tracker bleibt vorerst gesperrt: Erst nach Einrichtung und Prüfung der clientseitigen Verschlüsselung werden Gesundheitsdaten gespeichert.</p>
-            <button className="account-button" type="button" onClick={() => void signOut()} disabled={busy}>
-              Abmelden
-            </button>
-            <button className="account-delete-button" type="button" onClick={() => void deleteAccount()} disabled={busy}>
-              {busy ? "Anbieter werden bestätigt …" : "BAYRS-Konto und BAYRS-Daten löschen"}
-            </button>
-            <p className="account-delete-note">
-              Betrifft nur Daten bei BAYRS und die Freigabe für BAYRS. Dein Google- oder
-              GitHub-Konto und alle anderen dort gespeicherten Daten bleiben unverändert.
-              Diese Aktion kann nicht rückgängig gemacht werden.
-            </p>
+          <div className="account-member-content">
+            <div className="account-member-bar" data-reveal>
+              <div>
+                <span className="account-member-label">WILLKOMMEN ZURÜCK</span>
+                <p>Angemeldet als <strong>{session.user.email}</strong></p>
+              </div>
+              <span className="account-member-badge"><span aria-hidden="true">✦</span> BAYRS MEMBER</span>
+            </div>
+            <BayrsBoost />
+            <div className="account-actions">
+              <button className="account-button account-signout" type="button" onClick={() => void signOut()} disabled={busy}>
+                Abmelden <span aria-hidden="true">↗</span>
+              </button>
+            </div>
+            <section className="account-danger-zone" aria-labelledby="delete-account-heading">
+              <div>
+                <span className="danger-label">KONTO-VERWALTUNG</span>
+                <h2 id="delete-account-heading">BAYRS-Konto löschen</h2>
+                <p>
+                  Entfernt dein BAYRS-Konto und widerruft die BAYRS-Freigaben bei den
+                  verknüpften Anbietern. Deine Google- und GitHub-Konten bleiben unverändert.
+                </p>
+                <p className="account-delete-note">Diese Aktion kann nicht rückgängig gemacht werden.</p>
+              </div>
+              <button className="account-delete-button" type="button" onClick={() => void deleteAccount()} disabled={busy}>
+                {busy ? "Anbieter werden bestätigt …" : "Konto und Freigaben löschen"}
+              </button>
+            </section>
           </div>
         ) : (
-          <div className="account-panel">
-            <p>Wähle einen Anbieter zur Anmeldung. Dein Anbieter-Passwort wird nicht an BAYRS übermittelt.</p>
-            <p className="account-google-note">
-              Der geplante Tracker ist noch nicht verfügbar. Dieses Konto dient derzeit
-              nur dem Test der Anmeldung; es können keine Tracker-Inhalte gespeichert
-              werden.
-            </p>
-            {googleAuthEnabled && (
-              <button className="account-button secondary" type="button" onClick={() => void signInWith("google")} disabled={busy}>
-                {busy ? "Weiterleitung …" : "Mit Google anmelden"}
-              </button>
-            )}
-            {githubAuthEnabled && (
-              <button className="account-button secondary" type="button" onClick={() => void signInWith("github")} disabled={busy}>
-                {busy ? "Weiterleitung …" : "Mit GitHub anmelden"}
-              </button>
-            )}
-            {!googleAuthEnabled && !githubAuthEnabled && (
-              <p className="account-google-note">
-                OAuth-Anmeldung ist noch nicht eingerichtet. Sie wird erst freigeschaltet,
-                nachdem Google oder GitHub in Supabase konfiguriert und getestet wurden.
-              </p>
-            )}
+          <div className="account-login-layout" data-reveal>
+            <div className="account-panel account-login-panel">
+              <div>
+                <span className="account-panel-label">DEIN ZUGANG</span>
+                <h2>Starte deinen Boost.</h2>
+                <p>Wähle einen Anbieter. Dein Anbieter-Passwort wird nie an BAYRS übermittelt.</p>
+              </div>
+              <div className="account-provider-list">
+                {googleAuthEnabled && (
+                  <button className="account-button secondary provider-button" type="button" onClick={() => void signInWith("google")} disabled={busy}>
+                    <span className="provider-mark" aria-hidden="true">G</span>
+                    <span>{busy ? "Weiterleitung …" : "Mit Google anmelden"}</span>
+                    <span className="provider-arrow" aria-hidden="true">↗</span>
+                  </button>
+                )}
+                {githubAuthEnabled && (
+                  <button className="account-button secondary provider-button" type="button" onClick={() => void signInWith("github")} disabled={busy}>
+                    <span className="provider-mark" aria-hidden="true">GH</span>
+                    <span>{busy ? "Weiterleitung …" : "Mit GitHub anmelden"}</span>
+                    <span className="provider-arrow" aria-hidden="true">↗</span>
+                  </button>
+                )}
+              </div>
+              {!googleAuthEnabled && !githubAuthEnabled && (
+                <p className="account-google-note">
+                  OAuth-Anmeldung ist noch nicht eingerichtet. Sie wird erst freigeschaltet,
+                  nachdem Google oder GitHub in Supabase konfiguriert und getestet wurden.
+                </p>
+              )}
+              <p className="account-provider-note">Sichere Anmeldung über OAuth · Kein BAYRS-Passwort</p>
+            </div>
+            <aside className="account-perk-card">
+              <span className="perk-mark" aria-hidden="true">✦</span>
+              <span className="account-panel-label">BAYRS BOOST</span>
+              <h2>Weniger scrollen.<br /><span>Mehr starten.</span></h2>
+              <ul>
+                <li>Fokus-Sprints in 5, 15 oder 25 Minuten</li>
+                <li>Kleine Ideenimpulse für zwischendurch</li>
+              </ul>
+              <p>Einfach, spielerisch und ohne gespeicherte Fokusdaten.</p>
+            </aside>
           </div>
         )}
-        {notice && <p className="account-status" role="status">{notice}</p>}
+        {notice && !accountDeleted && <p className="account-status" role="status">{notice}</p>}
         {error && <p className="account-error" role="alert">{error}</p>}
         <p className="account-legal">
           Bitte lies vor der Anmeldung die{" "}

@@ -294,6 +294,12 @@ function TermsPage() {
             Bitte übermittle solche Daten nicht über die Konto-Seite oder per E-Mail.
             Die Website bietet keine medizinische Beratung oder Behandlung.
           </p>
+          <p>
+            Der Mitgliederbereich bietet zusätzlich BAYRS Boost mit einem Fokus-Timer
+            und kurzen Ideenimpulsen. Diese Funktionen sind keine Gesundheits- oder
+            Tracker-Anwendung; Timer und Auswahl werden nur im aktiven Browser verarbeitet
+            und nicht bei BAYRS gespeichert.
+          </p>
 
           <h2>Verfügbarkeit und Änderungen</h2>
           <p>
@@ -379,6 +385,15 @@ function PrivacyPage() {
             Bei einer von dir gestarteten Anmeldung können Google und Supabase auf
             ihren eigenen Seiten und Domains eigene technische Speichermechanismen
             verwenden.
+          </p>
+
+          <h2>BAYRS Boost</h2>
+          <p>
+            Der Mitgliederbereich bietet einen Fokus-Timer und wechselnde Ideenimpulse.
+            Die gewählte Dauer, der Timerstand und der angezeigte Impuls bleiben nur im
+            Arbeitsspeicher der geöffneten Seite. BAYRS speichert oder übermittelt diese
+            Angaben nicht; beim Neuladen oder Verlassen der Seite gehen sie verloren.
+            BAYRS Boost ist keine Gesundheits- oder medizinische Funktion.
           </p>
 
           <h2>Google- und GitHub-Anmeldung</h2>
@@ -511,11 +526,17 @@ function PrivacyPage() {
             auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung,
             Datenübertragbarkeit und Widerspruch, soweit die gesetzlichen Voraussetzungen
             erfüllt sind. Soweit eine Verarbeitung auf Einwilligung beruht, kannst du
-            diese jederzeit mit Wirkung für die Zukunft widerrufen. Du kannst dich
-            außerdem bei der österreichischen
-            Datenschutzbehörde beschweren. Informationen dazu gibt es auf der{" "}
+            diese jederzeit mit Wirkung für die Zukunft widerrufen.
+          </p>
+          <p>
+            Wenn du Fragen oder Bedenken zum Umgang mit deinen Daten hast, kannst du
+            dich gern zuerst direkt an mich unter{" "}
+            <a href="mailto:bayrs.eu@gmail.com">bayrs.eu@gmail.com</a> wenden. Ich
+            bemühe mich, dein Anliegen rasch zu prüfen und direkt zu klären. Du bist
+            dazu nicht verpflichtet: Dein Recht, dich bei einer Aufsichtsbehörde zu
+            beschweren, bleibt davon unberührt. In Österreich ist das die{" "}
             <a href="https://www.dsb.gv.at/" target="_blank" rel="noreferrer">
-              Website der Datenschutzbehörde
+              Datenschutzbehörde
             </a>.
           </p>
           <p>
