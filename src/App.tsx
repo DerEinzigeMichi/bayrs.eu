@@ -295,15 +295,10 @@ function TermsPage() {
             Die Website bietet keine medizinische Beratung oder Behandlung.
           </p>
           <p>
-            Der Mitgliederbereich bietet zusätzlich einen Fokus-Timer und kurze
-            Ideenimpulse. Diese Funktionen sind keine Gesundheits- oder
-            Tracker-Anwendung; Timer und Auswahl werden nur im aktiven Browser verarbeitet
-            und nicht bei BAYRS gespeichert.
-          </p>
-          <p>
-            Nach der Anmeldung gibt es außerdem das Snake-Minispiel mit drei
-            Geschwindigkeiten. Spielstand und Punktzahl bleiben im Browser und werden
-            nicht gespeichert oder übertragen.
+            Nach der Anmeldung steht ein Allgemeinwissen-Quiz mit wählbarer
+            Schwierigkeit und zehn Fragen pro Runde zur Verfügung. Antworten und
+            Punktestand werden nur im aktiven Browser verarbeitet und nicht bei BAYRS
+            gespeichert.
           </p>
 
           <h2>Verfügbarkeit und Änderungen</h2>
@@ -392,20 +387,13 @@ function PrivacyPage() {
             verwenden.
           </p>
 
-          <h2>Fokus-Timer und Ideenimpulse</h2>
+          <h2>Allgemeinwissen-Quiz</h2>
           <p>
-            Der Mitgliederbereich bietet einen Fokus-Timer und wechselnde Ideenimpulse.
-            Die gewählte Dauer, der Timerstand und der angezeigte Impuls bleiben nur im
-            Arbeitsspeicher der geöffneten Seite. BAYRS speichert oder übermittelt diese
-            Angaben nicht; beim Neuladen oder Verlassen der Seite gehen sie verloren.
-            Diese Funktionen sind keine Gesundheits- oder medizinischen Angebote.
-          </p>
-          <h2>Snake-Minispiel</h2>
-          <p>
-            Das Spiel läuft vollständig in der geöffneten Seite. Die gewählte
-            Geschwindigkeit, der aktuelle Spielstand und die Punktzahl werden nur im
-            Arbeitsspeicher verarbeitet und nicht gespeichert oder an BAYRS übertragen.
-            Beim Neuladen oder Verlassen der Seite wird das Spiel zurückgesetzt.
+            Das Quiz enthält lokal bereitgestellte Allgemeinwissen-Fragen aus
+            Geografie, Kultur, Wissenschaft und IT. Die gewählte Schwierigkeit,
+            Antworten, Fragenfortschritt und Punktestand bleiben im Arbeitsspeicher der
+            geöffneten Seite. BAYRS speichert oder übermittelt diese Angaben nicht;
+            beim Neuladen oder Verlassen der Seite wird die Runde zurückgesetzt.
           </p>
 
           <h2>Google- und GitHub-Anmeldung</h2>

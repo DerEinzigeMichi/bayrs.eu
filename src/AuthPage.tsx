@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FunctionsHttpError, type Provider, type Session } from "@supabase/supabase-js";
 import { githubAuthEnabled, googleAuthEnabled, supabase, supabaseConfigMissing } from "./supabase";
+import QuizGame from "./QuizGame";
 
 const accountUrl = () => new URL("./konto.html", window.location.href).toString();
 const deletionFlowKey = "bayrs-account-deletion";
@@ -53,424 +54,6 @@ function parseDeletionFlow(raw: string): AccountDeletionFlow | null {
     pendingProvider: record.pendingProvider,
     startedAt: record.startedAt,
   };
-}
-
-const ideaPrompts = [
-  "Vereinfache heute einen kleinen Ablauf.",
-  "Skizziere eine Idee in drei Kästchen.",
-  "Schreib den nächsten Projektschritt in genau einem Satz.",
-  "Baue einen winzigen Prototyp statt lange zu planen.",
-  "Finde eine Sache, die du heute weglassen kannst.",
-  "Mach aus einer nervigen Kleinigkeit einen besseren Ablauf.",
-];
-
-const focusDurations = [5, 15, 25] as const;
-
-type SnakeDirection = "up" | "right" | "down" | "left";
-type SnakeDifficulty = "easy" | "medium" | "hard";
-
-interface SnakeCell {
-  x: number;
-  y: number;
-}
-
-interface SnakeGameState {
-  snake: SnakeCell[];
-  food: SnakeCell | null;
-  direction: SnakeDirection;
-  score: number;
-  running: boolean;
-  started: boolean;
-  finished: boolean;
-  won: boolean;
-}
-
-const snakeBoardSize = 16;
-const snakeSpeed: Record<SnakeDifficulty, number> = {
-  easy: 220,
-  medium: 150,
-  hard: 95,
-};
-const snakeMovement: Record<SnakeDirection, SnakeCell> = {
-  up: { x: 0, y: -1 },
-  right: { x: 1, y: 0 },
-  down: { x: 0, y: 1 },
-  left: { x: -1, y: 0 },
-};
-const oppositeSnakeDirection: Record<SnakeDirection, SnakeDirection> = {
-  up: "down",
-  right: "left",
-  down: "up",
-  left: "right",
-};
-const snakeControls: Array<{ direction: SnakeDirection; label: string; symbol: string }> = [
-  { direction: "up", label: "Nach oben bewegen", symbol: "↑" },
-  { direction: "left", label: "Nach links bewegen", symbol: "←" },
-  { direction: "down", label: "Nach unten bewegen", symbol: "↓" },
-  { direction: "right", label: "Nach rechts bewegen", symbol: "→" },
-];
-
-function chooseSnakeFood(snake: SnakeCell[]): SnakeCell | null {
-  const emptyCells: SnakeCell[] = [];
-  for (let y = 0; y < snakeBoardSize; y += 1) {
-    for (let x = 0; x < snakeBoardSize; x += 1) {
-      if (!snake.some((segment) => segment.x === x && segment.y === y)) {
-        emptyCells.push({ x, y });
-      }
-    }
-  }
-  return emptyCells.length > 0
-    ? emptyCells[Math.floor(Math.random() * emptyCells.length)]
-    : null;
-}
-
-function createSnakeGame(started = false): SnakeGameState {
-  const snake = [{ x: 6, y: 8 }, { x: 5, y: 8 }, { x: 4, y: 8 }];
-  return {
-    snake,
-    food: chooseSnakeFood(snake),
-    direction: "right",
-    score: 0,
-    running: started,
-    started,
-    finished: false,
-    won: false,
-  };
-}
-
-function formatFocusTime(totalSeconds: number) {
-  const minutes = Math.floor(totalSeconds / 60).toString().padStart(2, "0");
-  const seconds = (totalSeconds % 60).toString().padStart(2, "0");
-  return `${minutes}:${seconds}`;
-}
-
-function FocusTools() {
-  const [duration, setDuration] = useState<number>(15);
-  const [secondsRemaining, setSecondsRemaining] = useState(15 * 60);
-  const [running, setRunning] = useState(false);
-  const [completed, setCompleted] = useState(false);
-  const [promptIndex, setPromptIndex] = useState(0);
-  const progress = Math.round(((duration * 60 - secondsRemaining) / (duration * 60)) * 100);
-
-  useEffect(() => {
-    if (!running) return;
-    if (secondsRemaining === 0) {
-      setRunning(false);
-      setCompleted(true);
-      return;
-    }
-
-    const timerId = window.setTimeout(() => {
-      setSecondsRemaining((current) => Math.max(0, current - 1));
-    }, 1000);
-    return () => window.clearTimeout(timerId);
-  }, [running, secondsRemaining]);
-
-  function chooseDuration(minutes: number) {
-    setRunning(false);
-    setCompleted(false);
-    setDuration(minutes);
-    setSecondsRemaining(minutes * 60);
-  }
-
-  function showAnotherPrompt() {
-    const nextIndex = Math.floor(Math.random() * ideaPrompts.length);
-    setPromptIndex((current) => nextIndex === current
-      ? (nextIndex + 1) % ideaPrompts.length
-      : nextIndex);
-  }
-
-  return (
-    <section className="boost-card" aria-labelledby="focus-tools-title">
-      <div className="boost-copy">
-        <span className="boost-kicker">DEINE FUNKTIONEN <span aria-hidden="true">✦</span></span>
-        <h2 id="focus-tools-title">Fokus-Timer <span>& Ideenimpulse</span></h2>
-        <p className="boost-description">
-          Starte einen Timer für 5, 15 oder 25 Minuten oder lass dir einen kurzen,
-          zufälligen Ideenimpuls anzeigen.
-        </p>
-        <div className="boost-prompt">
-          <div className="boost-prompt-meta">
-            <span>IDEENIMPULS</span>
-            <span>{String(promptIndex + 1).padStart(2, "0")} / {String(ideaPrompts.length).padStart(2, "0")}</span>
-          </div>
-          <p>{ideaPrompts[promptIndex]}</p>
-          <button className="boost-refresh" type="button" onClick={showAnotherPrompt}>
-            Anderen Impuls anzeigen <span aria-hidden="true">↗</span>
-          </button>
-        </div>
-      </div>
-
-      <div className="boost-timer">
-        <div className="boost-timer-heading">
-          <span>FOKUS-TIMER</span>
-          <span className={running ? "boost-state is-running" : "boost-state"}>
-            {running ? "LÄUFT" : "BEREIT"}
-          </span>
-        </div>
-        <div className="boost-clock" aria-label={`${formatFocusTime(secondsRemaining)} verbleibend`}>
-          {formatFocusTime(secondsRemaining)}
-        </div>
-        <div
-          className="boost-progress"
-          role="progressbar"
-          aria-label="Fortschritt des Fokus-Timers"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={progress}
-        >
-          <span style={{ width: `${progress}%` }} />
-        </div>
-        <div className="boost-presets" role="group" aria-label="Timerdauer">
-          {focusDurations.map((minutes) => (
-            <button
-              aria-pressed={duration === minutes}
-              key={minutes}
-              onClick={() => chooseDuration(minutes)}
-              type="button"
-            >
-              {minutes} min
-            </button>
-          ))}
-        </div>
-        <div className="boost-controls">
-          <button
-            className="account-button boost-start"
-            disabled={secondsRemaining === 0}
-            onClick={() => setRunning((current) => !current)}
-            type="button"
-          >
-            {running ? "Pause" : "Timer starten"}
-          </button>
-          <button
-            className="boost-reset"
-            onClick={() => {
-              setRunning(false);
-              setCompleted(false);
-              setSecondsRemaining(duration * 60);
-            }}
-            type="button"
-          >
-            Zurücksetzen
-          </button>
-        </div>
-        <p className="boost-status" role="status">
-          {completed
-            ? "Deine Fokuszeit ist vorbei — gut gemacht!"
-            : running
-              ? "Eine Sache. Ein Schritt. Du schaffst das."
-              : "Der Timer läuft nur hier im Browser."}
-        </p>
-      </div>
-
-      <p className="boost-privacy">
-        Keine Fokusdaten werden gespeichert oder an BAYRS übertragen.
-      </p>
-    </section>
-  );
-}
-
-function SnakeGame() {
-  const [game, setGame] = useState<SnakeGameState>(() => createSnakeGame());
-  const [difficulty, setDifficulty] = useState<SnakeDifficulty>("medium");
-
-  useEffect(() => {
-    if (!game.running) return;
-
-    const timerId = window.setTimeout(() => {
-      const head = game.snake[0];
-      const movement = snakeMovement[game.direction];
-      const nextHead = { x: head.x + movement.x, y: head.y + movement.y };
-      const eating = game.food !== null && game.food.x === nextHead.x && game.food.y === nextHead.y;
-      const hitsBody = game.snake
-        .slice(0, eating ? game.snake.length : game.snake.length - 1)
-        .some((segment) => segment.x === nextHead.x && segment.y === nextHead.y);
-      const hitsWall =
-        nextHead.x < 0 ||
-        nextHead.y < 0 ||
-        nextHead.x >= snakeBoardSize ||
-        nextHead.y >= snakeBoardSize;
-
-      if (hitsWall || hitsBody) {
-        setGame({ ...game, running: false, finished: true });
-        return;
-      }
-
-      const nextSnake = [nextHead, ...game.snake];
-      if (eating) {
-        const nextFood = chooseSnakeFood(nextSnake);
-        if (!nextFood) {
-          setGame({
-            ...game,
-            snake: nextSnake,
-            food: null,
-            score: game.score + 1,
-            running: false,
-            finished: true,
-            won: true,
-          });
-          return;
-        }
-        setGame({ ...game, snake: nextSnake, food: nextFood, score: game.score + 1 });
-        return;
-      }
-
-      nextSnake.pop();
-      setGame({ ...game, snake: nextSnake });
-    }, snakeSpeed[difficulty]);
-
-    return () => window.clearTimeout(timerId);
-  }, [game, difficulty]);
-
-  function changeDirection(nextDirection: SnakeDirection) {
-    setGame((current) => {
-      if (
-        !current.started ||
-        current.finished ||
-        current.direction === oppositeSnakeDirection[nextDirection]
-      ) {
-        return current;
-      }
-      return { ...current, direction: nextDirection };
-    });
-  }
-
-  function handleBoardKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    const keyDirections: Record<string, SnakeDirection> = {
-      arrowup: "up",
-      w: "up",
-      arrowright: "right",
-      d: "right",
-      arrowdown: "down",
-      s: "down",
-      arrowleft: "left",
-      a: "left",
-    };
-    const nextDirection = keyDirections[event.key.toLowerCase()];
-    if (nextDirection) {
-      event.preventDefault();
-      changeDirection(nextDirection);
-    }
-  }
-
-  const snakeCells = new Set(game.snake.map((segment) => `${segment.x},${segment.y}`));
-  const head = game.snake[0];
-  const gameStatus = !game.started
-    ? "Wähle eine Schwierigkeit und starte das Spiel."
-    : game.finished
-      ? game.won
-        ? `Gewonnen! Du hast ${game.score} Punkte erzielt.`
-        : `Spiel vorbei. Du hast ${game.score} Punkte erzielt.`
-      : game.running
-        ? "Spiel läuft."
-        : "Spiel pausiert.";
-  const boardClassName = [
-    "snake-board",
-    game.running && "is-running",
-    game.finished && (game.won ? "is-won" : "is-over"),
-  ].filter(Boolean).join(" ");
-
-  return (
-    <section className="snake-game" aria-labelledby="snake-title">
-      <div className="snake-info">
-        <span className="snake-kicker">MITGLIEDER-MINISPIEL</span>
-        <h2 id="snake-title">Snake</h2>
-        <p>Fange die orangefarbenen Punkte und weiche Wänden und deinem eigenen Schwanz aus.</p>
-        <label className="snake-difficulty-label" htmlFor="snake-difficulty">
-          Schwierigkeit
-          <select
-            id="snake-difficulty"
-            onChange={(event) => {
-              const value = event.currentTarget.value;
-              if (value === "easy" || value === "medium" || value === "hard") {
-                setDifficulty(value);
-              }
-            }}
-            value={difficulty}
-          >
-            <option value="easy">Einfach — langsamer</option>
-            <option value="medium">Mittel</option>
-            <option value="hard">Schwer — schneller</option>
-          </select>
-        </label>
-        <p className="snake-instructions" id="snake-instructions">
-          Klicke ins Spielfeld und steuere mit Pfeiltasten oder WASD. Am Handy kannst du die Richtungstasten nutzen.
-        </p>
-      </div>
-
-      <div className="snake-play">
-        <div className="snake-score-row">
-          <span>PUNKTE</span>
-          <strong
-            aria-live="polite"
-            className={game.score > 0 ? "is-score-pop" : ""}
-            key={game.score}
-          >
-            {game.score}
-          </strong>
-          <span>{difficulty === "easy" ? "EINFACH" : difficulty === "medium" ? "MITTEL" : "SCHWER"}</span>
-        </div>
-        <div
-          className={boardClassName}
-          onKeyDown={handleBoardKeyDown}
-          role="group"
-          aria-label="Snake-Spielfeld"
-          aria-describedby="snake-instructions"
-          tabIndex={0}
-        >
-          {Array.from({ length: snakeBoardSize * snakeBoardSize }, (_, index) => {
-            const x = index % snakeBoardSize;
-            const y = Math.floor(index / snakeBoardSize);
-            const isHead = head.x === x && head.y === y;
-            const isFood = game.food !== null && game.food.x === x && game.food.y === y;
-            const classes = [
-              "snake-cell",
-              snakeCells.has(`${x},${y}`) && "is-snake",
-              isHead && "is-head",
-              isHead && `direction-${game.direction}`,
-              isFood && "is-food",
-            ].filter(Boolean).join(" ");
-            return <span aria-hidden="true" className={classes} key={index} />;
-          })}
-        </div>
-        <div className={`snake-game-controls${game.started && !game.finished ? "" : " is-single"}`}>
-          <button
-            className="account-button snake-start"
-            onClick={() => setGame(createSnakeGame(true))}
-            type="button"
-          >
-            {!game.started ? "Spiel starten" : game.finished ? "Nochmal spielen" : "Neues Spiel"}
-          </button>
-          {game.started && !game.finished && (
-            <button
-              className="boost-reset"
-              onClick={() => setGame((current) => ({ ...current, running: !current.running }))}
-              type="button"
-            >
-              {game.running ? "Pausieren" : "Fortsetzen"}
-            </button>
-          )}
-        </div>
-        <p className="snake-status" role="status">{gameStatus}</p>
-        <div className="snake-direction-pad" role="group" aria-label="Richtungstasten">
-          {snakeControls.map(({ direction, label, symbol }) => (
-            <button
-              aria-label={label}
-              className={`snake-direction-button direction-${direction}`}
-              key={direction}
-              onClick={() => changeDirection(direction)}
-              type="button"
-            >
-              {symbol}
-            </button>
-          ))}
-        </div>
-        <p className="snake-privacy">
-          Punkte und Spielstand werden nicht gespeichert oder übertragen.
-        </p>
-      </div>
-    </section>
-  );
 }
 
 export default function AuthPage() {
@@ -712,10 +295,9 @@ export default function AuthPage() {
       <section className="account-page">
         <div className="account-heading" data-reveal>
           <span className="section-label">BAYRS / MITGLIEDERBEREICH</span>
-          <h1>Dein <span>Fokusbereich.</span></h1>
+          <h1>Dein <span>Quiz.</span></h1>
           <p>
-            Nach der Anmeldung kannst du den Fokus-Timer, kurze Ideenimpulse und Snake nutzen.
-            Spielstände werden nicht gespeichert.
+            Melde dich an und teste dein Allgemeinwissen in zehn Quiz-Stufen.
           </p>
         </div>
         {supabaseConfigMissing ? (
@@ -736,8 +318,7 @@ export default function AuthPage() {
               </div>
               <span className="account-member-badge"><span aria-hidden="true">✦</span> ANGEMELDET</span>
             </div>
-            <FocusTools />
-            <SnakeGame />
+            <QuizGame />
             <div className="account-actions">
               <button className="account-button account-signout" type="button" onClick={() => void signOut()} disabled={busy}>
                 Abmelden <span aria-hidden="true">↗</span>
@@ -763,10 +344,9 @@ export default function AuthPage() {
             <div className="account-panel account-login-panel">
               <div>
                 <span className="account-panel-label">DEIN ZUGANG</span>
-                <h2>Timer, Ideenimpulse & Snake</h2>
+                <h2>Anmelden für ein Quiz-Spiel</h2>
                 <p>
-                  Melde dich an, um diese Funktionen zu nutzen. Dein Google- oder
-                  GitHub-Passwort wird nicht an BAYRS übermittelt.
+                  Melde dich mit Google oder GitHub an. Dein Anbieter-Passwort wird nicht an BAYRS übermittelt.
                 </p>
               </div>
               <div className="account-provider-list">
@@ -793,17 +373,6 @@ export default function AuthPage() {
               )}
               <p className="account-provider-note">Sichere Anmeldung über OAuth · Kein BAYRS-Passwort</p>
             </div>
-            <aside className="account-perk-card">
-              <span className="perk-mark" aria-hidden="true">✦</span>
-              <span className="account-panel-label">NACH DER ANMELDUNG</span>
-              <h2>Das kannst du nutzen</h2>
-              <ul>
-                <li>Fokus-Timer auf 5, 15 oder 25 Minuten stellen, starten, pausieren und zurücksetzen</li>
-                <li>Kurze, zufällige Ideenimpulse ansehen</li>
-                <li>Snake spielen und zwischen drei Geschwindigkeiten wählen</li>
-              </ul>
-              <p>Timer, Impulse und Punktestand werden nicht gespeichert und nach dem Neuladen zurückgesetzt.</p>
-            </aside>
           </div>
         )}
         {notice && !accountDeleted && <p className="account-status" role="status">{notice}</p>}
