@@ -472,14 +472,13 @@ function PrivacyPage() {
             verfügbaren Kontofunktion und ihrer Ausgestaltung ab.
           </p>
           <p>
-            Das Frontend bietet derzeit keine E-Mail-/Passwort-Formulare. Laut zuletzt
-            geprüftem Supabase-Dashboard war der E-Mail/Passwort-Provider im Backend
-            jedoch noch aktiviert. Solange er dort aktiv ist, kann Supabase auch
-            E-Mail-Anmeldedaten verarbeiten, wenn jemand diesen Auth-Endpunkt direkt
-            verwendet. Um die Konfiguration tatsächlich auf OAuth zu beschränken, muss
-            dieser Provider im Supabase-Dashboard deaktiviert werden. Die hinterlegte
-            Gmail-SMTP-Verbindung war bei der letzten Prüfung nicht funktionsfähig und
-            ist für OAuth nicht erforderlich.
+            Das Frontend bietet derzeit keine E-Mail-/Passwort-Formulare. Bei der
+            letzten Prüfung war der E-Mail-/Passwort-Provider im Supabase-Backend
+            deaktiviert. Sollte er künftig reaktiviert werden, könnte Supabase über
+            diesen Auth-Endpunkt entsprechende Anmeldedaten verarbeiten; die
+            Datenschutzhinweise wären dann entsprechend zu aktualisieren. Die
+            hinterlegte Gmail-SMTP-Verbindung war bei der letzten Prüfung nicht
+            funktionsfähig und ist für OAuth nicht erforderlich.
           </p>
           <p>
             Google und GitHub verarbeiten Anmeldedaten nach ihren eigenen
