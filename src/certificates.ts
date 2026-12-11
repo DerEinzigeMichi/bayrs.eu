@@ -1,5 +1,6 @@
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
+import michaelSignatureUrl from "./assets/michael-signature.png";
 
 export interface BayrsCertificate {
   id: string;
@@ -203,7 +204,17 @@ function drawRoundedRect(
   ctx.closePath();
 }
 
-function renderCertificateCanvas(cert: BayrsCertificate): HTMLCanvasElement {
+function loadImage(src: string): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
+
+async function renderCertificateCanvas(cert: BayrsCertificate): Promise<HTMLCanvasElement> {
   const width = 2400;
   const height = 1697;
   const canvas = document.createElement("canvas");
@@ -213,175 +224,270 @@ function renderCertificateCanvas(cert: BayrsCertificate): HTMLCanvasElement {
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas konnte nicht initialisiert werden.");
 
+  const signatureImg = await loadImage(michaelSignatureUrl);
   const fontStack = '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
   const monoStack = '"SFMono-Regular", Consolas, "Liberation Mono", monospace';
-  const padX = 160;
+  const padX = 168;
 
-  // Deep Ocean Pulse (1A) background (full-bleed A4 landscape)
+  // Deep Ocean Pulse Prestige background (full-bleed A4 landscape)
   const bg = ctx.createLinearGradient(0, 0, width, height);
-  bg.addColorStop(0, "#071229");
-  bg.addColorStop(1, "#0d1f42");
+  bg.addColorStop(0, "#061026");
+  bg.addColorStop(0.52, "#0b1b3b");
+  bg.addColorStop(1, "#0e244c");
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, width, height);
 
-  // Top-right Glacier Cyan ambient glow
-  const cyanGlow = ctx.createRadialGradient(width * 0.88, height * 0.12, 20, width * 0.88, height * 0.12, 860);
-  cyanGlow.addColorStop(0, "rgba(6, 182, 212, 0.28)");
+  // Triple Aurora Glows
+  const cyanGlow = ctx.createRadialGradient(width * 0.86, height * 0.12, 20, width * 0.86, height * 0.12, 920);
+  cyanGlow.addColorStop(0, "rgba(6, 182, 212, 0.36)");
   cyanGlow.addColorStop(1, "rgba(6, 182, 212, 0)");
   ctx.fillStyle = cyanGlow;
   ctx.fillRect(0, 0, width, height);
 
-  // Bottom-left Emerald Mint ambient glow
-  const mintGlow = ctx.createRadialGradient(width * 0.12, height * 0.88, 20, width * 0.12, height * 0.88, 760);
-  mintGlow.addColorStop(0, "rgba(52, 211, 153, 0.2)");
+  const mintGlow = ctx.createRadialGradient(width * 0.12, height * 0.88, 20, width * 0.12, height * 0.88, 820);
+  mintGlow.addColorStop(0, "rgba(52, 211, 153, 0.24)");
   mintGlow.addColorStop(1, "rgba(52, 211, 153, 0)");
   ctx.fillStyle = mintGlow;
   ctx.fillRect(0, 0, width, height);
 
-  // Crisp single cyan-tinted hairline border
+  const midGlow = ctx.createRadialGradient(width * 0.48, height * 0.44, 40, width * 0.48, height * 0.44, 980);
+  midGlow.addColorStop(0, "rgba(59, 130, 246, 0.16)");
+  midGlow.addColorStop(1, "rgba(59, 130, 246, 0)");
+  ctx.fillStyle = midGlow;
+  ctx.fillRect(0, 0, width, height);
+
+  // Subtle architectural "B." watermark on right
   ctx.save();
-  drawRoundedRect(ctx, 64, 64, width - 128, height - 128, 40);
-  ctx.strokeStyle = "rgba(56, 189, 248, 0.42)";
-  ctx.lineWidth = 2;
-  ctx.stroke();
+  ctx.font = `800 540px ${fontStack}`;
+  ctx.fillStyle = "rgba(103, 232, 249, 0.045)";
+  ctx.textAlign = "right";
+  ctx.textBaseline = "middle";
+  ctx.fillText("B.", width - 120, height * 0.48);
   ctx.restore();
 
-  // Top bar: Wordmark (left) & Verified pill (right)
-  ctx.textBaseline = "middle";
-  ctx.font = `800 64px ${fontStack}`;
-  ctx.fillStyle = "#f8fafc";
-  ctx.textAlign = "left";
-  ctx.fillText("bayrs", padX, 195);
-  const bayrsWidth = ctx.measureText("bayrs").width;
-  ctx.fillStyle = "#22d3ee";
-  ctx.fillText(".", padX + bayrsWidth, 195);
+  // Outer prestige frame + inner hairline frame
+  ctx.save();
+  drawRoundedRect(ctx, 52, 52, width - 104, height - 104, 44);
+  ctx.strokeStyle = "rgba(103, 232, 249, 0.44)";
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
 
-  const pillText = "VERIFIZIERTES ZERTIFIKAT";
-  ctx.font = `600 22px ${fontStack}`;
-  const pillTextW = ctx.measureText(pillText).width;
-  const pillW = pillTextW + 96;
-  const pillX = width - padX - pillW;
-  drawRoundedRect(ctx, pillX, 165, pillW, 60, 30);
-  const pillGrad = ctx.createLinearGradient(pillX, 165, pillX + pillW, 225);
-  pillGrad.addColorStop(0, "rgba(6, 182, 212, 0.22)");
-  pillGrad.addColorStop(1, "rgba(52, 211, 153, 0.22)");
-  ctx.fillStyle = pillGrad;
-  ctx.fill();
-  ctx.strokeStyle = "rgba(103, 232, 249, 0.42)";
+  drawRoundedRect(ctx, 78, 78, width - 156, height - 156, 32);
+  ctx.strokeStyle = "rgba(103, 232, 249, 0.18)";
   ctx.lineWidth = 1.5;
   ctx.stroke();
 
+  // 4 glowing geometric corner brackets
+  const bx1 = 78, by1 = 78, bx2 = width - 78, by2 = height - 78, blen = 48;
+  ctx.strokeStyle = "rgba(103, 232, 249, 0.72)";
+  ctx.lineWidth = 4;
+  ctx.lineCap = "round";
+  const corners: [number, number, number, number][] = [
+    [bx1, by1, 1, 1],
+    [bx2, by1, -1, 1],
+    [bx1, by2, 1, -1],
+    [bx2, by2, -1, -1],
+  ];
+  corners.forEach(([cx, cy, dx, dy]) => {
+    ctx.beginPath();
+    ctx.moveTo(cx, cy + dy * blen);
+    ctx.lineTo(cx, cy + dy * 18);
+    ctx.quadraticCurveTo(cx, cy, cx + dx * 18, cy);
+    ctx.lineTo(cx + dx * blen, cy);
+    ctx.stroke();
+  });
+  ctx.restore();
+
+  // Top bar: Wordmark + Subbrand (left) & Official Master Pill (right)
+  ctx.textBaseline = "middle";
+  ctx.font = `800 68px ${fontStack}`;
+  ctx.fillStyle = "#f8fafc";
+  ctx.textAlign = "left";
+  ctx.fillText("bayrs", padX, 204);
+  const bayrsWidth = ctx.measureText("bayrs").width;
+  ctx.fillStyle = "#22d3ee";
+  ctx.fillText(".", padX + bayrsWidth, 204);
+
+  ctx.font = `600 20px ${monoStack}`;
+  ctx.fillStyle = "rgba(125, 211, 252, 0.74)";
+  ctx.fillText("EXCELLENCE AWARD", padX + bayrsWidth + 46, 212);
+
+  const pillText = "OFFIZIELLES MEISTER-ZERTIFIKAT";
+  ctx.font = `650 22px ${fontStack}`;
+  const pillTextW = ctx.measureText(pillText).width;
+  const pillW = pillTextW + 104;
+  const pillX = width - padX - pillW;
+  drawRoundedRect(ctx, pillX, 172, pillW, 64, 32);
+  const pillGrad = ctx.createLinearGradient(pillX, 172, pillX + pillW, 236);
+  pillGrad.addColorStop(0, "rgba(6, 182, 212, 0.26)");
+  pillGrad.addColorStop(1, "rgba(52, 211, 153, 0.24)");
+  ctx.fillStyle = pillGrad;
+  ctx.fill();
+  ctx.strokeStyle = "rgba(103, 232, 249, 0.48)";
+  ctx.lineWidth = 1.8;
+  ctx.stroke();
+
   ctx.beginPath();
-  ctx.arc(pillX + 34, 195, 7, 0, Math.PI * 2);
+  ctx.arc(pillX + 36, 204, 8, 0, Math.PI * 2);
   ctx.fillStyle = "#34d399";
   ctx.fill();
 
-  ctx.fillStyle = "#a5f3fc";
+  ctx.fillStyle = "#ecfeff";
   ctx.textAlign = "left";
-  ctx.fillText(pillText, pillX + 56, 196);
+  ctx.fillText(pillText, pillX + 60, 205);
 
-  // Main editorial block (left-aligned)
+  // Main editorial block
   const kickerText = cert.edition
-    ? `${cert.edition.toUpperCase()} · ALLGEMEINWISSEN-ZERTIFIKAT`
-    : "ALLGEMEINWISSEN-ZERTIFIKAT";
-  ctx.font = `600 24px ${monoStack}`;
+    ? `✦ ${cert.edition.toUpperCase()} · ALLGEMEINWISSEN-MEISTER`
+    : "✦ ALLGEMEINWISSEN-MEISTER · 100 % FEHLERFREI";
+  ctx.font = `650 25px ${monoStack}`;
   ctx.fillStyle = "#67e8f9";
-  ctx.fillText(kickerText, padX, 445);
+  ctx.fillText(kickerText, padX, 420);
 
   const displayName = cert.recipientName.trim() || "BAYRS-Mitglied";
-  let nameFontSize = 130;
+  let nameFontSize = 136;
   ctx.font = `800 ${nameFontSize}px ${fontStack}`;
   while (ctx.measureText(displayName).width > width - padX * 2 && nameFontSize > 56) {
     nameFontSize -= 4;
     ctx.font = `800 ${nameFontSize}px ${fontStack}`;
   }
-  const nameGrad = ctx.createLinearGradient(padX, 510, padX + 900, 620);
+  const nameGrad = ctx.createLinearGradient(padX, 485, padX + 980, 610);
   nameGrad.addColorStop(0, "#ffffff");
-  nameGrad.addColorStop(0.65, "#cffafe");
-  nameGrad.addColorStop(1, "#a7f3d0");
+  nameGrad.addColorStop(0.58, "#a5f3fc");
+  nameGrad.addColorStop(1, "#6ee7b7");
+  ctx.save();
+  ctx.shadowColor = "rgba(34, 211, 238, 0.28)";
+  ctx.shadowBlur = 28;
   ctx.fillStyle = nameGrad;
-  ctx.fillText(displayName, padX, 575);
+  ctx.fillText(displayName, padX, 558);
+  ctx.restore();
 
   ctx.font = `450 40px ${fontStack}`;
-  ctx.fillStyle = "#bae6fd";
+  ctx.fillStyle = "#cbdcf2";
   ctx.fillText(
-    "Alle 100 schweren Fragen des BAYRS-Quiz fehlerfrei bestanden.",
+    "Hat alle 100 schweren Fragen des BAYRS-Allgemeinwissen-Quiz fehlerfrei bestanden.",
     padX,
-    695,
+    682,
   );
 
-  // Hairline divider above specs
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.moveTo(padX, 920);
-  ctx.lineTo(width - padX, 920);
-  ctx.stroke();
-
-  // 4-column clean spec row (no boxed cards)
-  const specY = 1015;
-  const colW = (width - padX * 2) / 4;
+  // 4-column glass spec cards
+  const cardTop = 835;
+  const cardH = 196;
+  const cardGap = 28;
+  const cardW = (width - padX * 2 - cardGap * 3) / 4;
   const specs = [
     { label: "ERGEBNIS", value: `${cert.score} / ${cert.totalQuestions}`, color: "#f8fafc", mono: false },
     { label: "STUFE", value: "Schwer", color: "#67e8f9", mono: false },
-    { label: "DATUM", value: formatCertificateDate(cert.issuedAt), color: "#f8fafc", mono: false },
-    { label: "ID", value: cert.id, color: "#6ee7b7", mono: true },
+    { label: "AUSGESTELLT", value: formatCertificateDate(cert.issuedAt), color: "#f8fafc", mono: false },
+    { label: "ZERTIFIKAT-ID", value: cert.id, color: "#6ee7b7", mono: true },
   ];
 
   specs.forEach((item, index) => {
-    const cx = padX + index * colW;
+    const cx = padX + index * (cardW + cardGap);
+    drawRoundedRect(ctx, cx, cardTop, cardW, cardH, 28);
+    ctx.fillStyle = "rgba(7, 16, 36, 0.56)";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(103, 232, 249, 0.24)";
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
     ctx.textAlign = "left";
     ctx.font = `600 22px ${monoStack}`;
     ctx.fillStyle = "#7dd3fc";
-    ctx.fillText(item.label, cx, specY);
+    ctx.fillText(item.label, cx + 34, cardTop + 62);
 
-    ctx.font = `700 38px ${item.mono ? monoStack : fontStack}`;
+    ctx.font = `700 ${item.mono ? 34 : 40}px ${item.mono ? monoStack : fontStack}`;
     ctx.fillStyle = item.color;
-    ctx.fillText(item.value, cx, specY + 62);
+    ctx.fillText(item.value, cx + 34, cardTop + 132);
   });
 
-  // Hairline divider above footer
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
-  ctx.lineWidth = 1.5;
+  // Footer: Founder Signature (left) & Official Circular Seal (right)
+  const sigLineY = 1385;
+  if (signatureImg) {
+    const sigTargetW = 460;
+    const sigTargetH = (signatureImg.height / signatureImg.width) * sigTargetW;
+    ctx.save();
+    ctx.shadowColor = "rgba(34, 211, 238, 0.32)";
+    ctx.shadowBlur = 18;
+    ctx.drawImage(signatureImg, padX - 10, sigLineY - sigTargetH + 14, sigTargetW, sigTargetH);
+    ctx.restore();
+  }
+
+  const lineGrad = ctx.createLinearGradient(padX, sigLineY, padX + 460, sigLineY);
+  lineGrad.addColorStop(0, "rgba(103, 232, 249, 0.62)");
+  lineGrad.addColorStop(1, "rgba(52, 211, 153, 0.14)");
+  ctx.strokeStyle = lineGrad;
+  ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(padX, 1275);
-  ctx.lineTo(width - padX, 1275);
+  ctx.moveTo(padX, sigLineY);
+  ctx.lineTo(padX + 460, sigLineY);
   ctx.stroke();
 
-  // Minimal Footer: Issuer (left) & Verified mark (right)
-  const footerY = 1430;
   ctx.textAlign = "left";
   ctx.font = `650 34px ${fontStack}`;
   ctx.fillStyle = "#f8fafc";
-  ctx.fillText("Michael Bayr", padX, footerY - 12);
+  ctx.fillText("Michael Bayr", padX, sigLineY + 46);
   ctx.font = `500 24px ${fontStack}`;
   ctx.fillStyle = "#9fb6d4";
-  ctx.fillText("Gründer, bayrs.eu", padX, footerY + 32);
+  ctx.fillText("Gründer, bayrs.eu", padX, sigLineY + 86);
 
-  // Right verified mark
-  const markX = width - padX - 150;
-  ctx.beginPath();
-  ctx.arc(markX, footerY + 6, 24, 0, Math.PI * 2);
-  ctx.fillStyle = "rgba(52, 211, 153, 0.16)";
+  // Official BAYRS Seal Pill on right
+  const sealPillW = 410;
+  const sealPillH = 148;
+  const sealPillX = width - padX - sealPillW;
+  const sealPillY = sigLineY - 46;
+  drawRoundedRect(ctx, sealPillX, sealPillY, sealPillW, sealPillH, 74);
+  ctx.fillStyle = "rgba(7, 18, 41, 0.64)";
   ctx.fill();
-  ctx.strokeStyle = "#34d399";
-  ctx.lineWidth = 3;
+  ctx.strokeStyle = "rgba(52, 211, 153, 0.38)";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  const sealCx = sealPillX + 78;
+  const sealCy = sealPillY + sealPillH / 2;
+  ctx.save();
+  ctx.setLineDash([6, 6]);
+  ctx.beginPath();
+  ctx.arc(sealCx, sealCy, 56, 0, Math.PI * 2);
+  ctx.strokeStyle = "rgba(103, 232, 249, 0.65)";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.beginPath();
+  ctx.arc(sealCx, sealCy, 46, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(6, 182, 212, 0.14)";
+  ctx.fill();
+  ctx.strokeStyle = "#38bdf8";
+  ctx.lineWidth = 2.5;
   ctx.stroke();
 
   ctx.beginPath();
-  ctx.moveTo(markX - 9, footerY + 7);
-  ctx.lineTo(markX - 2, footerY + 14);
-  ctx.lineTo(markX + 11, footerY - 1);
+  ctx.arc(sealCx, sealCy, 34, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(52, 211, 153, 0.18)";
+  ctx.fill();
+  ctx.strokeStyle = "rgba(52, 211, 153, 0.6)";
+  ctx.lineWidth = 1.8;
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(sealCx - 14, sealCy + 1);
+  ctx.lineTo(sealCx - 4, sealCy + 11);
+  ctx.lineTo(sealCx + 16, sealCy - 10);
   ctx.strokeStyle = "#34d399";
-  ctx.lineWidth = 3.5;
+  ctx.lineWidth = 5;
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
   ctx.stroke();
+  ctx.restore();
 
-  ctx.textAlign = "right";
-  ctx.font = `600 28px ${fontStack}`;
-  ctx.fillStyle = "#d1fae5";
-  ctx.fillText("bayrs.eu", width - padX, footerY + 8);
+  ctx.textAlign = "left";
+  ctx.font = `700 22px ${monoStack}`;
+  ctx.fillStyle = "#6ee7b7";
+  ctx.fillText("VERIFIZIERT", sealCx + 76, sealCy - 16);
+  ctx.font = `650 34px ${fontStack}`;
+  ctx.fillStyle = "#f8fafc";
+  ctx.fillText("bayrs.eu", sealCx + 76, sealCy + 24);
 
   return canvas;
 }
@@ -398,7 +504,7 @@ function triggerBlobDownload(blob: Blob, filename: string) {
 }
 
 export async function exportCertificatePng(cert: BayrsCertificate): Promise<void> {
-  const canvas = renderCertificateCanvas(cert);
+  const canvas = await renderCertificateCanvas(cert);
   const blob = await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob((result) => {
       if (result) resolve(result);
@@ -474,7 +580,7 @@ function buildSinglePageA4PdfFromJpeg(
 }
 
 export async function exportCertificatePdf(cert: BayrsCertificate): Promise<void> {
-  const canvas = renderCertificateCanvas(cert);
+  const canvas = await renderCertificateCanvas(cert);
   const jpegBlob = await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob(
       (result) => {

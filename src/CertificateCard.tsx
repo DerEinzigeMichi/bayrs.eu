@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import michaelSignature from "./assets/michael-signature.png";
 import {
   buildCertificateVerifyUrl,
   buildLinkedInAddToProfileUrl,
@@ -43,8 +44,8 @@ export function CertificateCard({ certificate, interactive = true, titleId }: Ce
   const displayName = certificate.recipientName.trim() || "BAYRS-Mitglied";
   const formattedDate = formatCertificateDate(certificate.issuedAt);
   const kickerText = certificate.edition
-    ? `${certificate.edition} · Allgemeinwissen-Zertifikat`
-    : "Allgemeinwissen-Zertifikat";
+    ? `${certificate.edition} · Allgemeinwissen-Meister`
+    : "Allgemeinwissen-Meister · 100 % Fehlerfrei";
 
   return (
     <div className="bayrs-cert-stage">
@@ -64,24 +65,35 @@ export function CertificateCard({ certificate, interactive = true, titleId }: Ce
         }
       >
         <div className="bayrs-cert-sheen" aria-hidden="true" />
+        <div className="bayrs-cert-frame" aria-hidden="true">
+          <span className="cert-corner tl" />
+          <span className="cert-corner tr" />
+          <span className="cert-corner bl" />
+          <span className="cert-corner br" />
+        </div>
+        <div className="bayrs-cert-watermark" aria-hidden="true">B.</div>
 
         <header className="bayrs-cert-top">
-          <span className="bayrs-cert-wordmark">
-            bayrs<span>.</span>
-          </span>
+          <div className="bayrs-cert-brand">
+            <span className="bayrs-cert-wordmark">
+              bayrs<span>.</span>
+            </span>
+            <span className="bayrs-cert-subbrand">EXCELLENCE AWARD</span>
+          </div>
           <span className="bayrs-cert-status">
             <span className="bayrs-cert-status-dot" aria-hidden="true" />
-            Verifiziertes Zertifikat
+            <span>Offizielles Meister-Zertifikat</span>
           </span>
         </header>
 
         <div className="bayrs-cert-main">
-          <span className="bayrs-cert-kicker">{kickerText}</span>
+          <span className="bayrs-cert-kicker">✦ {kickerText}</span>
           <h3 className="bayrs-cert-name" id={titleId}>
             {displayName}
           </h3>
           <p className="bayrs-cert-statement">
-            Alle 100 schweren Fragen des BAYRS-Quiz fehlerfrei bestanden.
+            Hat alle <strong>100 schweren Fragen</strong> des BAYRS-Allgemeinwissen-Quiz
+            fehlerfrei bestanden.
           </p>
         </div>
 
@@ -95,33 +107,53 @@ export function CertificateCard({ certificate, interactive = true, titleId }: Ce
             <dd>Schwer</dd>
           </div>
           <div className="bayrs-cert-meta-item">
-            <dt>Datum</dt>
+            <dt>Ausgestellt</dt>
             <dd>{formattedDate}</dd>
           </div>
           <div className="bayrs-cert-meta-item">
-            <dt>ID</dt>
+            <dt>Zertifikat-ID</dt>
             <dd className="is-mono">{certificate.id}</dd>
           </div>
         </dl>
 
         <footer className="bayrs-cert-footer">
-          <div className="bayrs-cert-issuer">
-            <strong>Michael Bayr</strong>
-            <span>Gründer, bayrs.eu</span>
+          <div className="bayrs-cert-signature-block">
+            <img
+              src={michaelSignature}
+              alt="Digitale Gründer-Signatur Michael Bayr"
+              className="bayrs-cert-signature-img"
+            />
+            <div className="bayrs-cert-signature-line" aria-hidden="true" />
+            <div className="bayrs-cert-issuer">
+              <strong>Michael Bayr</strong>
+              <span>Gründer, bayrs.eu</span>
+            </div>
           </div>
 
-          <div className="bayrs-cert-verified-mark">
-            <svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18" fill="none">
-              <circle cx="10" cy="10" r="9" fill="rgba(48, 209, 88, 0.14)" stroke="#30d158" strokeWidth="1.4" />
+          <div className="bayrs-cert-seal" aria-label="Offiziell verifiziert von bayrs.eu">
+            <svg aria-hidden="true" viewBox="0 0 88 88" width="76" height="76" fill="none">
+              <defs>
+                <linearGradient id="bayrsSealGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor="#67e8f9" />
+                  <stop offset="55%" stopColor="#38bdf8" />
+                  <stop offset="100%" stopColor="#34d399" />
+                </linearGradient>
+              </defs>
+              <circle cx="44" cy="44" r="41" stroke="url(#bayrsSealGrad)" strokeWidth="1.5" strokeDasharray="3 3" opacity="0.7" />
+              <circle cx="44" cy="44" r="34" fill="rgba(6, 182, 212, 0.12)" stroke="url(#bayrsSealGrad)" strokeWidth="1.8" />
+              <circle cx="44" cy="44" r="25" fill="rgba(52, 211, 153, 0.14)" stroke="rgba(52, 211, 153, 0.55)" strokeWidth="1.2" />
               <path
-                d="M6.4 10.2l2.3 2.3 4.9-5"
-                stroke="#30d158"
-                strokeWidth="1.7"
+                d="M34 44.5l6.8 6.8 13.7-14.2"
+                stroke="#34d399"
+                strokeWidth="3.4"
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
             </svg>
-            <span>bayrs.eu</span>
+            <div className="bayrs-cert-seal-text">
+              <strong>VERIFIZIERT</strong>
+              <span>bayrs.eu</span>
+            </div>
           </div>
         </footer>
       </article>
