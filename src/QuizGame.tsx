@@ -1,13 +1,17 @@
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { questionBank, type QuizDifficulty, type QuizQuestion } from "./quizQuestions";
 
 type QuizDifficultySelection = QuizDifficulty | "mixed";
+type QuizMode = "knockout" | "practice";
 type QuizStatus = "ready" | "playing" | "answered" | "lost" | "won";
+type StageResult = "correct" | "incorrect" | null;
 
 interface QuizState {
   questions: QuizQuestion[];
   questionIndex: number;
   selectedAnswer: number | null;
+  lastAnswerCorrect: boolean | null;
+  stageResults: StageResult[];
   score: number;
   status: QuizStatus;
 }
@@ -15,10 +19,15 @@ interface QuizState {
 const quizQuestionCount = 10;
 
 const difficultyLabels: Record<QuizDifficultySelection, string> = {
-  mixed: "Zufällig (Alle)",
+  mixed: "Zufällig (Alle Schwierigkeiten)",
   easy: "Einfach",
   medium: "Mittel",
   hard: "Schwer",
+};
+
+const modeLabels: Record<QuizMode, string> = {
+  knockout: "K.-o.-Modus",
+  practice: "Übungsmodus",
 };
 
 const allQuestions: QuizQuestion[] = [
@@ -88,6 +97,8 @@ function createEmptyQuiz(): QuizState {
     questions: [],
     questionIndex: 0,
     selectedAnswer: null,
+    lastAnswerCorrect: null,
+    stageResults: Array.from({ length: quizQuestionCount }, () => null),
     score: 0,
     status: "ready",
   };
@@ -95,17 +106,28 @@ function createEmptyQuiz(): QuizState {
 
 export default function QuizGame() {
   const [difficulty, setDifficulty] = useState<QuizDifficultySelection>("mixed");
+  const [mode, setMode] = useState<QuizMode>("knockout");
   const [game, setGame] = useState<QuizState>(createEmptyQuiz);
+  const [playedTotal, setPlayedTotal] = useState(0);
+  const [bestScore, setBestScore] = useState(0);
+  const [remainingInDeck, setRemainingInDeck] = useState(() => getPoolForSelection("mixed").length);
+
   const deckRef = useRef<Record<QuizDifficultySelection, QuizQuestion[]>>({
     mixed: [],
     easy: [],
     medium: [],
     hard: [],
   });
+
   const question = game.questions[game.questionIndex];
   const roundIsVisible = game.status === "playing" || game.status === "answered" || game.status === "lost";
+  const poolSize = getPoolForSelection(difficulty).length;
+  const completedCount = game.status === "won"
+    ? quizQuestionCount
+    : game.stageResults.filter((result) => result !== null).length;
+  const progressPercent = Math.round((completedCount / quizQuestionCount) * 100);
 
-  function drawQuizRound(selection: QuizDifficultySelection): QuizQuestion[] {
+  const drawQuizRound = useCallback((selection: QuizDifficultySelection): QuizQuestion[] => {
     let deck = deckRef.current[selection];
     if (deck.length === 0) {
       deck = shuffleItems(getPoolForSelection(selection));
@@ -125,50 +147,104 @@ export default function QuizGame() {
     }
 
     deckRef.current[selection] = remainingDeck;
+    setRemainingInDeck(remainingDeck.length === 0 ? getPoolForSelection(selection).length : remainingDeck.length);
     return picked.map(shuffleAnswers);
-  }
+  }, []);
 
-  function startQuiz() {
+  function startRound(selection: QuizDifficultySelection) {
     setGame({
-      questions: drawQuizRound(difficulty),
+      questions: drawQuizRound(selection),
       questionIndex: 0,
       selectedAnswer: null,
+      lastAnswerCorrect: null,
+      stageResults: Array.from({ length: quizQuestionCount }, () => null),
       score: 0,
       status: "playing",
     });
   }
 
-  function chooseAnswer(answerIndex: number) {
+  function startQuiz() {
+    startRound(difficulty);
+  }
+
+  const chooseAnswer = useCallback((answerIndex: number) => {
     setGame((current) => {
       const currentQuestion = current.questions[current.questionIndex];
       if (current.status !== "playing" || !currentQuestion) return current;
 
       const isCorrect = answerIndex === currentQuestion.correctAnswer;
+      const nextScore = current.score + (isCorrect ? 1 : 0);
+      const nextResults = [...current.stageResults];
+      nextResults[current.questionIndex] = isCorrect ? "correct" : "incorrect";
+
+      setPlayedTotal((count) => count + 1);
+      if (nextScore > bestScore) {
+        setBestScore(nextScore);
+      }
+
+      const nextStatus: QuizStatus = isCorrect || mode === "practice" ? "answered" : "lost";
       return {
         ...current,
         selectedAnswer: answerIndex,
-        score: current.score + (isCorrect ? 1 : 0),
-        status: isCorrect ? "answered" : "lost",
+        lastAnswerCorrect: isCorrect,
+        stageResults: nextResults,
+        score: nextScore,
+        status: nextStatus,
       };
     });
-  }
+  }, [bestScore, mode]);
 
-  function continueQuiz() {
+  const continueQuiz = useCallback(() => {
     setGame((current) => {
       if (current.status !== "answered") return current;
       const nextIndex = current.questionIndex + 1;
       if (nextIndex === current.questions.length) return { ...current, status: "won" };
-      return { ...current, questionIndex: nextIndex, selectedAnswer: null, status: "playing" };
+      return {
+        ...current,
+        questionIndex: nextIndex,
+        selectedAnswer: null,
+        lastAnswerCorrect: null,
+        status: "playing",
+      };
     });
-  }
+  }, []);
+
+  useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      const tagName = target?.tagName;
+      if (tagName === "INPUT" || tagName === "TEXTAREA" || tagName === "SELECT") return;
+
+      if (game.status === "playing") {
+        const key = event.key.toLowerCase();
+        if (key === "1" || key === "a") {
+          event.preventDefault();
+          chooseAnswer(0);
+        } else if (key === "2" || key === "b") {
+          event.preventDefault();
+          chooseAnswer(1);
+        } else if (key === "3" || key === "c") {
+          event.preventDefault();
+          chooseAnswer(2);
+        }
+      } else if (game.status === "answered" && event.key === "Enter" && tagName !== "BUTTON") {
+        event.preventDefault();
+        continueQuiz();
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [chooseAnswer, continueQuiz, game.status]);
 
   function stageClassName(stageIndex: number) {
+    const result = game.stageResults[stageIndex];
     return [
       "quiz-stage",
-      stageIndex < game.questionIndex && "is-complete",
-      stageIndex === game.questionIndex && game.status !== "lost" && game.status !== "won" && "is-current",
-      stageIndex === game.questionIndex && game.status === "lost" && "is-failed",
-      game.status === "won" && "is-complete",
+      result === "correct" && "is-complete",
+      result === "incorrect" && "is-failed",
+      result === null && stageIndex === game.questionIndex && game.status !== "lost" && game.status !== "won" && "is-current",
     ].filter(Boolean).join(" ");
   }
 
@@ -180,27 +256,70 @@ export default function QuizGame() {
         <p>Allgemeinwissen aus Geografie, Kultur, Wissenschaft und IT — {allQuestions.length} Fragen im Zufalls-Pool.</p>
       </header>
 
+      <div className="quiz-stats" aria-label="Sitzungsübersicht">
+        <div className="quiz-stat">
+          <span>GESPIELT</span>
+          <strong>{playedTotal}</strong>
+        </div>
+        <div className="quiz-stat">
+          <span>BESTE RUNDE</span>
+          <strong>{bestScore} / {quizQuestionCount}</strong>
+        </div>
+        <div className="quiz-stat">
+          <span>NOCH IM STAPEL</span>
+          <strong>{remainingInDeck} / {poolSize}</strong>
+        </div>
+      </div>
+
       <div className="quiz-toolbar">
         <label className="quiz-difficulty" htmlFor="quiz-difficulty">
           Schwierigkeitsgrad
           <select
-            disabled={game.status === "playing" || game.status === "answered"}
             id="quiz-difficulty"
             onChange={(event) => {
               const value = event.currentTarget.value;
               if (value === "mixed" || value === "easy" || value === "medium" || value === "hard") {
                 setDifficulty(value);
-                setGame(createEmptyQuiz());
+                const deck = deckRef.current[value];
+                setRemainingInDeck(deck.length === 0 ? getPoolForSelection(value).length : deck.length);
+                if (game.status === "playing" || game.status === "answered") {
+                  startRound(value);
+                } else {
+                  setGame(createEmptyQuiz());
+                }
               }
             }}
             value={difficulty}
           >
-            <option value="mixed">Zufällig (Alle {allQuestions.length})</option>
-            <option value="easy">Einfach ({questionBank.easy.length})</option>
-            <option value="medium">Mittel ({questionBank.medium.length})</option>
-            <option value="hard">Schwer ({questionBank.hard.length})</option>
+            <option value="mixed">Zufällig (Alle Schwierigkeiten)</option>
+            <option value="easy">Einfach</option>
+            <option value="medium">Mittel</option>
+            <option value="hard">Schwer</option>
           </select>
         </label>
+
+        <label className="quiz-difficulty" htmlFor="quiz-mode">
+          Spielmodus
+          <select
+            id="quiz-mode"
+            onChange={(event) => {
+              const value = event.currentTarget.value;
+              if (value === "knockout" || value === "practice") {
+                setMode(value);
+                if (game.status === "playing" || game.status === "answered") {
+                  startRound(difficulty);
+                } else {
+                  setGame(createEmptyQuiz());
+                }
+              }
+            }}
+            value={mode}
+          >
+            <option value="knockout">K.-o.-Modus (1 Fehler = Ende)</option>
+            <option value="practice">Übungsmodus (alle 10 Fragen)</option>
+          </select>
+        </label>
+
         <button className="account-button quiz-start" onClick={startQuiz} type="button">
           {game.status === "ready" ? "Quiz starten" : game.status === "playing" || game.status === "answered" ? "Neues Quiz" : "Nochmal spielen"}
         </button>
@@ -211,7 +330,10 @@ export default function QuizGame() {
           <span className="quiz-intro-mark" aria-hidden="true">10</span>
           <div>
             <h3>Bereit für zehn zufällige Fragen?</h3>
-            <p>Pro Stufe gibt es drei Antwortmöglichkeiten. Fragen wiederholen sich erst, wenn alle {getPoolForSelection(difficulty).length} Fragen dieser Auswahl gespielt wurden.</p>
+            <p>
+              Pro Stufe gibt es drei Antwortmöglichkeiten. Fragen wiederholen sich erst, wenn alle{" "}
+              {poolSize} Fragen dieser Auswahl gespielt wurden.
+            </p>
           </div>
         </div>
       )}
@@ -220,8 +342,13 @@ export default function QuizGame() {
         <div className="quiz-round">
           <div className="quiz-round-meta">
             <span>STUFE {String(game.questionIndex + 1).padStart(2, "0")} / {quizQuestionCount}</span>
-            <span>{difficultyLabels[difficulty]}</span>
+            <span>{difficultyLabels[difficulty]} · {modeLabels[mode]}</span>
           </div>
+
+          <div className="quiz-progress-track" aria-hidden="true">
+            <div className="quiz-progress-fill" style={{ width: `${progressPercent}%` }} />
+          </div>
+
           <ol className="quiz-ladder" aria-label="Quiz-Stufen">
             {Array.from({ length: quizQuestionCount }, (_, stageIndex) => (
               <li
@@ -233,16 +360,18 @@ export default function QuizGame() {
               </li>
             ))}
           </ol>
-          <div className="quiz-question">
+
+          <div className="quiz-question" key={`${game.questionIndex}-${question.prompt}`}>
             <span className="quiz-category">{question.category}</span>
             <h3>{question.prompt}</h3>
             <div className="quiz-answers" role="group" aria-label="Antwort auswählen">
               {question.answers.map((answer, answerIndex) => {
                 const isRevealed = game.status === "answered" || game.status === "lost";
+                const isChosenIncorrect = isRevealed && answerIndex === game.selectedAnswer && answerIndex !== question.correctAnswer;
                 const answerClassName = [
                   "quiz-answer",
                   isRevealed && answerIndex === question.correctAnswer && "is-correct",
-                  game.status === "lost" && answerIndex === game.selectedAnswer && "is-incorrect",
+                  isChosenIncorrect && "is-incorrect",
                 ].filter(Boolean).join(" ");
                 return (
                   <button
@@ -259,31 +388,45 @@ export default function QuizGame() {
                 );
               })}
             </div>
-            {game.status === "answered" && (
-              <p className="quiz-feedback is-correct" role="status">Richtig! Du steigst eine Stufe auf.</p>
+
+            {game.status === "answered" && game.lastAnswerCorrect && (
+              <p className="quiz-feedback is-correct" role="status">
+                Richtig! {game.questionIndex + 1 === quizQuestionCount ? "Letzte Stufe geschafft." : "Du steigst eine Stufe auf."}
+              </p>
+            )}
+            {game.status === "answered" && !game.lastAnswerCorrect && (
+              <p className="quiz-feedback is-incorrect" role="status">
+                Leider falsch. Die richtige Antwort ist: <strong>{question.answers[question.correctAnswer]}</strong>
+              </p>
             )}
             {game.status === "lost" && (
               <p className="quiz-feedback is-incorrect" role="status">
                 Das war leider nicht richtig. Die richtige Antwort ist: <strong>{question.answers[question.correctAnswer]}</strong>
               </p>
             )}
-            {game.status === "answered" && (
-              <button className="quiz-next" onClick={continueQuiz} type="button">
-                {game.questionIndex + 1 === quizQuestionCount ? "Ergebnis anzeigen" : "Nächste Frage"}
-              </button>
-            )}
+
+            <div className="quiz-question-footer">
+              <span className="quiz-hint">Tastatur: A–C oder 1–3 · Enter für Weiter</span>
+              {game.status === "answered" && (
+                <button className="quiz-next" onClick={continueQuiz} type="button">
+                  {game.questionIndex + 1 === quizQuestionCount ? "Ergebnis anzeigen" : "Nächste Frage"}
+                </button>
+              )}
+            </div>
           </div>
         </div>
       )}
 
       {(game.status === "lost" || game.status === "won") && (
-        <div className={`quiz-result${game.status === "won" ? " is-won" : " is-lost"}`} role="status">
+        <div className={`quiz-result${game.status === "won" && game.score === quizQuestionCount ? " is-won" : game.status === "lost" ? " is-lost" : ""}`} role="status">
           <span className="quiz-result-label">{game.status === "won" ? "RUNDE ABGESCHLOSSEN" : "RUNDE BEENDET"}</span>
           <strong>{game.score} / {quizQuestionCount}</strong>
           <p>
-            {game.status === "won"
-              ? "Stark! Du hast alle zehn Stufen geschafft."
-              : `Du hast ${game.score} ${game.score === 1 ? "Frage" : "Fragen"} richtig beantwortet. Starte eine neue Runde, wenn du möchtest.`}
+            {game.status === "won" && game.score === quizQuestionCount
+              ? "Stark! Du hast alle zehn Fragen richtig beantwortet."
+              : game.status === "won"
+                ? `Übungsrunde abgeschlossen: ${game.score} von ${quizQuestionCount} Fragen richtig beantwortet.`
+                : `Du hast ${game.score} ${game.score === 1 ? "Frage" : "Fragen"} richtig beantwortet. Starte eine neue Runde, wenn du möchtest.`}
           </p>
         </div>
       )}
