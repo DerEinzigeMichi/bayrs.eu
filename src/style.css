@@ -921,17 +921,76 @@ button { font: inherit; }
 .cert-cta-link { display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; }
 
 @media print {
-  @page { size: A4 landscape; margin: 10mm; }
-  body { background: #ffffff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  body * { visibility: hidden !important; }
-  .bayrs-cert-stage, .bayrs-cert-card, .bayrs-cert-card * { visibility: visible !important; }
-  .bayrs-cert-stage { position: fixed; inset: 0; display: grid; place-items: center; }
+  @page { size: A4 landscape; margin: 0; }
+  html, body {
+    height: 100%;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    background: #0b0e14 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .site-header,
+  .site-footer,
+  .skip-link,
+  .account-heading,
+  .account-member-bar,
+  .account-actions,
+  .account-danger-zone,
+  .account-legal,
+  .quiz-heading,
+  .cert-banner,
+  .quiz-stats,
+  .quiz-toolbar,
+  .quiz-intro,
+  .quiz-round,
+  .quiz-result,
+  .quiz-privacy,
+  .quiz-modal-close,
+  .quiz-cert-controls,
+  .cert-actions,
+  .quiz-modal-actions,
+  .cert-page-header,
+  .cert-verify-banner,
+  .cert-lookup-panel {
+    display: none !important;
+  }
+  .quiz-modal-backdrop,
+  .quiz-modal,
+  .quiz-modal-body,
+  .account-page,
+  .cert-page,
+  .inner-page,
+  .quiz-game,
+  .cert-showcase {
+    position: static !important;
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+  }
+  .bayrs-cert-stage {
+    display: grid !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    place-items: stretch !important;
+    padding: 0 !important;
+  }
   .bayrs-cert-card {
-    width: 100%;
-    max-width: 100%;
+    width: 100% !important;
+    height: 100% !important;
+    border-radius: 0 !important;
     transform: none !important;
     box-shadow: none !important;
-    border: 1px solid rgba(255, 255, 255, 0.22) !important;
+    border: 0 !important;
   }
   .bayrs-cert-name { background: none !important; -webkit-text-fill-color: #ffffff !important; color: #ffffff !important; }
   .bayrs-cert-sheen { display: none !important; }

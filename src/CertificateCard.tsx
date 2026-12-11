@@ -3,6 +3,7 @@ import {
   buildCertificateVerifyUrl,
   buildLinkedInAddToProfileUrl,
   buildLinkedInSharePostUrl,
+  exportCertificatePdf,
   exportCertificatePng,
   formatCertificateDate,
   type BayrsCertificate,
@@ -140,6 +141,7 @@ export function CertificateActions({
   onToast,
 }: CertificateActionsProps) {
   const [exportingPng, setExportingPng] = useState(false);
+  const [exportingPdf, setExportingPdf] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
 
   async function handleExportPng() {
@@ -152,6 +154,19 @@ export function CertificateActions({
       onToast?.("PNG-Export konnte nicht erstellt werden.");
     } finally {
       setExportingPng(false);
+    }
+  }
+
+  async function handleExportPdf() {
+    if (exportingPdf) return;
+    setExportingPdf(true);
+    try {
+      await exportCertificatePdf(certificate);
+      onToast?.(`PDF-Zertifikat (${certificate.id}) wurde heruntergeladen.`);
+    } catch {
+      onToast?.("PDF-Export konnte nicht erstellt werden.");
+    } finally {
+      setExportingPdf(false);
     }
   }
 
@@ -203,10 +218,11 @@ export function CertificateActions({
 
           <button
             className="cert-action-btn cert-secondary-btn"
-            onClick={() => window.print()}
+            disabled={exportingPdf}
+            onClick={() => void handleExportPdf()}
             type="button"
           >
-            Als PDF drucken
+            {exportingPdf ? "PDF wird erstellt …" : "Als PDF speichern"}
           </button>
         </>
       )}

@@ -203,9 +203,9 @@ function drawRoundedRect(
   ctx.closePath();
 }
 
-export async function exportCertificatePng(cert: BayrsCertificate): Promise<void> {
+function renderCertificateCanvas(cert: BayrsCertificate): HTMLCanvasElement {
   const width = 2400;
-  const height = 1500;
+  const height = 1697;
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
@@ -215,9 +215,9 @@ export async function exportCertificatePng(cert: BayrsCertificate): Promise<void
 
   const fontStack = '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
   const monoStack = '"SFMono-Regular", Consolas, "Liberation Mono", monospace';
-  const padX = 150;
+  const padX = 160;
 
-  // Obsidian-graphite background
+  // Obsidian-graphite background (full-bleed A4 landscape)
   const bg = ctx.createLinearGradient(0, 0, width, height);
   bg.addColorStop(0, "#0b0e14");
   bg.addColorStop(0.55, "#111622");
@@ -226,15 +226,15 @@ export async function exportCertificatePng(cert: BayrsCertificate): Promise<void
   ctx.fillRect(0, 0, width, height);
 
   // Subtle top-right accent ambient glow
-  const blueGlow = ctx.createRadialGradient(width * 0.85, height * 0.14, 20, width * 0.85, height * 0.14, 780);
-  blueGlow.addColorStop(0, "rgba(41, 151, 255, 0.13)");
+  const blueGlow = ctx.createRadialGradient(width * 0.85, height * 0.14, 20, width * 0.85, height * 0.14, 820);
+  blueGlow.addColorStop(0, "rgba(41, 151, 255, 0.14)");
   blueGlow.addColorStop(1, "rgba(41, 151, 255, 0)");
   ctx.fillStyle = blueGlow;
   ctx.fillRect(0, 0, width, height);
 
   // Crisp single hairline border
   ctx.save();
-  drawRoundedRect(ctx, 54, 54, width - 108, height - 108, 40);
+  drawRoundedRect(ctx, 64, 64, width - 128, height - 128, 40);
   ctx.strokeStyle = "rgba(255, 255, 255, 0.12)";
   ctx.lineWidth = 2;
   ctx.stroke();
@@ -242,20 +242,20 @@ export async function exportCertificatePng(cert: BayrsCertificate): Promise<void
 
   // Top bar: Wordmark (left) & Verified pill (right)
   ctx.textBaseline = "middle";
-  ctx.font = `750 62px ${fontStack}`;
+  ctx.font = `750 64px ${fontStack}`;
   ctx.fillStyle = "#f5f5f7";
   ctx.textAlign = "left";
-  ctx.fillText("bayrs", padX, 175);
+  ctx.fillText("bayrs", padX, 195);
   const bayrsWidth = ctx.measureText("bayrs").width;
   ctx.fillStyle = "#2997ff";
-  ctx.fillText(".", padX + bayrsWidth, 175);
+  ctx.fillText(".", padX + bayrsWidth, 195);
 
   const pillText = "VERIFIZIERTES ZERTIFIKAT";
   ctx.font = `600 22px ${fontStack}`;
   const pillTextW = ctx.measureText(pillText).width;
   const pillW = pillTextW + 96;
   const pillX = width - padX - pillW;
-  drawRoundedRect(ctx, pillX, 145, pillW, 60, 30);
+  drawRoundedRect(ctx, pillX, 165, pillW, 60, 30);
   ctx.fillStyle = "rgba(255, 255, 255, 0.05)";
   ctx.fill();
   ctx.strokeStyle = "rgba(255, 255, 255, 0.12)";
@@ -263,13 +263,13 @@ export async function exportCertificatePng(cert: BayrsCertificate): Promise<void
   ctx.stroke();
 
   ctx.beginPath();
-  ctx.arc(pillX + 34, 175, 7, 0, Math.PI * 2);
+  ctx.arc(pillX + 34, 195, 7, 0, Math.PI * 2);
   ctx.fillStyle = "#30d158";
   ctx.fill();
 
   ctx.fillStyle = "#e5e7eb";
   ctx.textAlign = "left";
-  ctx.fillText(pillText, pillX + 56, 176);
+  ctx.fillText(pillText, pillX + 56, 196);
 
   // Main editorial block (left-aligned)
   const kickerText = cert.edition
@@ -277,36 +277,36 @@ export async function exportCertificatePng(cert: BayrsCertificate): Promise<void
     : "ALLGEMEINWISSEN-ZERTIFIKAT";
   ctx.font = `600 24px ${monoStack}`;
   ctx.fillStyle = "#8e99ad";
-  ctx.fillText(kickerText, padX, 395);
+  ctx.fillText(kickerText, padX, 445);
 
   const displayName = cert.recipientName.trim() || "BAYRS-Mitglied";
-  let nameFontSize = 128;
+  let nameFontSize = 130;
   ctx.font = `750 ${nameFontSize}px ${fontStack}`;
   while (ctx.measureText(displayName).width > width - padX * 2 && nameFontSize > 56) {
     nameFontSize -= 4;
     ctx.font = `750 ${nameFontSize}px ${fontStack}`;
   }
   ctx.fillStyle = "#f5f5f7";
-  ctx.fillText(displayName, padX, 520);
+  ctx.fillText(displayName, padX, 575);
 
   ctx.font = `450 40px ${fontStack}`;
   ctx.fillStyle = "#a1aab8";
   ctx.fillText(
     "Alle 100 schweren Fragen des BAYRS-Quiz fehlerfrei bestanden.",
     padX,
-    635,
+    695,
   );
 
   // Hairline divider above specs
   ctx.strokeStyle = "rgba(255, 255, 255, 0.10)";
   ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.moveTo(padX, 825);
-  ctx.lineTo(width - padX, 825);
+  ctx.moveTo(padX, 920);
+  ctx.lineTo(width - padX, 920);
   ctx.stroke();
 
   // 4-column clean spec row (no boxed cards)
-  const specY = 910;
+  const specY = 1015;
   const colW = (width - padX * 2) / 4;
   const specs = [
     { label: "ERGEBNIS", value: `${cert.score} / ${cert.totalQuestions}`, mono: false },
@@ -331,12 +331,12 @@ export async function exportCertificatePng(cert: BayrsCertificate): Promise<void
   ctx.strokeStyle = "rgba(255, 255, 255, 0.10)";
   ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.moveTo(padX, 1140);
-  ctx.lineTo(width - padX, 1140);
+  ctx.moveTo(padX, 1275);
+  ctx.lineTo(width - padX, 1275);
   ctx.stroke();
 
   // Minimal Footer: Issuer (left) & Verified mark (right)
-  const footerY = 1275;
+  const footerY = 1430;
   ctx.textAlign = "left";
   ctx.font = `650 34px ${fontStack}`;
   ctx.fillStyle = "#f5f5f7";
@@ -370,19 +370,114 @@ export async function exportCertificatePng(cert: BayrsCertificate): Promise<void
   ctx.fillStyle = "#e5e7eb";
   ctx.fillText("bayrs.eu", width - padX, footerY + 8);
 
+  return canvas;
+}
+
+function triggerBlobDownload(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export async function exportCertificatePng(cert: BayrsCertificate): Promise<void> {
+  const canvas = renderCertificateCanvas(cert);
   const blob = await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob((result) => {
       if (result) resolve(result);
       else reject(new Error("PNG-Export fehlgeschlagen."));
     }, "image/png");
   });
+  triggerBlobDownload(blob, `BAYRS-Zertifikat-${cert.id}.png`);
+}
 
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `BAYRS-Zertifikat-${cert.id}.png`;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+function buildSinglePageA4PdfFromJpeg(
+  jpegBytes: Uint8Array,
+  pixelWidth: number,
+  pixelHeight: number,
+): Blob {
+  const encoder = new TextEncoder();
+  const chunks: Uint8Array[] = [];
+  const offsets: number[] = [0];
+  let byteLength = 0;
+
+  const pushBytes = (bytes: Uint8Array) => {
+    chunks.push(bytes);
+    byteLength += bytes.length;
+  };
+  const pushText = (text: string) => {
+    pushBytes(encoder.encode(text));
+  };
+
+  pushText("%PDF-1.4\n%\xFF\xFF\xFF\xFF\n");
+
+  const startObject = (id: number) => {
+    offsets[id] = byteLength;
+    pushText(`${id} 0 obj\n`);
+  };
+
+  // 1: Catalog
+  startObject(1);
+  pushText("<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
+
+  // 2: Pages
+  startObject(2);
+  pushText("<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n");
+
+  // 3: Page (A4 Landscape: 841.89 x 595.28 pt)
+  startObject(3);
+  pushText(
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 841.89 595.28] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>\nendobj\n",
+  );
+
+  // 4: Image XObject (DCTDecode / JPEG)
+  startObject(4);
+  pushText(
+    `<< /Type /XObject /Subtype /Image /Width ${pixelWidth} /Height ${pixelHeight} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpegBytes.length} >>\nstream\n`,
+  );
+  pushBytes(jpegBytes);
+  pushText("\nendstream\nendobj\n");
+
+  // 5: Content stream drawing full-bleed image
+  const contentStream = "q 841.89 0 0 595.28 0 0 cm /Im0 Do Q\n";
+  startObject(5);
+  pushText(`<< /Length ${contentStream.length} >>\nstream\n${contentStream}endstream\nendobj\n`);
+
+  const xrefOffset = byteLength;
+  pushText(`xref\n0 ${offsets.length}\n`);
+  pushText("0000000000 65535 f \n");
+  for (let i = 1; i < offsets.length; i += 1) {
+    pushText(`${String(offsets[i]).padStart(10, "0")} 00000 n \n`);
+  }
+  pushText(
+    `trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`,
+  );
+
+  return new Blob(chunks as BlobPart[], { type: "application/pdf" });
+}
+
+export async function exportCertificatePdf(cert: BayrsCertificate): Promise<void> {
+  const canvas = renderCertificateCanvas(cert);
+  const jpegBlob = await new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob(
+      (result) => {
+        if (result) resolve(result);
+        else reject(new Error("PDF-Export fehlgeschlagen."));
+      },
+      "image/jpeg",
+      0.96,
+    );
+  });
+
+  const jpegBuffer = await jpegBlob.arrayBuffer();
+  const pdfBlob = buildSinglePageA4PdfFromJpeg(
+    new Uint8Array(jpegBuffer),
+    canvas.width,
+    canvas.height,
+  );
+  triggerBlobDownload(pdfBlob, `BAYRS-Zertifikat-${cert.id}.pdf`);
 }
