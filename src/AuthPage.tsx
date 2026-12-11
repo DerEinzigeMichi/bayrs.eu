@@ -269,7 +269,7 @@ export default function AuthPage() {
 
       const providerNames = providers.map((provider) => provider === "google" ? "Google" : "GitHub").join(" und ");
       const confirmed = window.confirm(
-        `Nur dein BAYRS-Konto und die bei BAYRS gespeicherten Kontodaten werden gelöscht. Du musst ${providerNames} nacheinander erneut bestätigen, damit alle Freigaben für BAYRS widerrufen werden können. Deine Anbieter-Konten und alle anderen dort gespeicherten Daten bleiben unverändert. Fortfahren?`,
+        `Nur dein BAYRS-Konto und die bei BAYRS gespeicherten Kontodaten werden gelöscht. Achtung: Auch ein gespeichertes BAYRS-Zertifikat wird dabei endgültig gelöscht und ist danach unwiderruflich weg. Du musst ${providerNames} nacheinander erneut bestätigen, damit alle Freigaben für BAYRS widerrufen werden können. Deine Anbieter-Konten und alle anderen dort gespeicherten Daten bleiben unverändert. Fortfahren?`,
       );
       if (!confirmed) return;
 
@@ -332,7 +332,9 @@ export default function AuthPage() {
                   Entfernt dein BAYRS-Konto und widerruft die BAYRS-Freigaben bei den
                   verknüpften Anbietern. Deine Google- und GitHub-Konten bleiben unverändert.
                 </p>
-                <p className="account-delete-note">Diese Aktion kann nicht rückgängig gemacht werden.</p>
+                <p className="account-delete-note">
+                  Achtung: Ein gespeichertes BAYRS-Zertifikat wird dabei ebenfalls endgültig gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.
+                </p>
               </div>
               <button className="account-delete-button" type="button" onClick={() => void deleteAccount()} disabled={busy}>
                 {busy ? "Anbieter werden bestätigt …" : "Konto und Freigaben löschen"}
