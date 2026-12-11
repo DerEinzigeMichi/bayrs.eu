@@ -44,11 +44,12 @@ export function CertificateCard({ certificate, interactive = true, titleId }: Ce
   const displayName = certificate.recipientName.trim() || "BAYRS-Mitglied";
   const formattedDate = formatCertificateDate(certificate.issuedAt);
   const isVerified = certificate.verified === true;
+  const isSample = certificate.edition === "Muster-Ansicht";
   const statusLabel = isVerified
     ? "Offizielles Meister-Zertifikat"
-    : certificate.edition === "Muster-Ansicht"
+    : isSample
       ? "Muster-Vorschau"
-      : "Ungeprüfte Link-Ansicht";
+      : "Nicht verifiziert";
   const kickerText = certificate.edition
     ? `${certificate.edition} · Allgemeinwissen-Meister`
     : "Allgemeinwissen-Meister · 100 % Fehlerfrei";
@@ -168,7 +169,7 @@ export function CertificateCard({ certificate, interactive = true, titleId }: Ce
               </svg>
             )}
             <div className="bayrs-cert-seal-text">
-              <strong>{isVerified ? "VERIFIZIERT" : "VORSCHAU"}</strong>
+              <strong>{isVerified ? "VERIFIZIERT" : isSample ? "VORSCHAU" : "NICHT VERIFIZIERT"}</strong>
               <span>bayrs.eu</span>
             </div>
           </div>

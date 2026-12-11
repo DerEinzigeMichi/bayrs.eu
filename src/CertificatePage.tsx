@@ -119,12 +119,12 @@ export default function CertificatePage() {
               <div className="cert-verify-banner is-unverified" role="status">
                 <span className="cert-verify-dot" aria-hidden="true" />
                 <div>
-                  <strong>Ungeprüfte Link-Ansicht</strong>
+                  <strong>Warnung: Nicht verifiziertes Zertifikat</strong>
                   <span>
                     Angezeigt für {sharedCertificate.recipientName} am{" "}
                     {formatCertificateDate(sharedCertificate.issuedAt)} · Dieser Link enthält keine
-                    gültige kryptografische Signatur und gilt daher nur als lokale Vorschau, nicht
-                    als verifizierter Leistungsnachweis.
+                    gültige digitale Signatur (z. B. veralteter oder veränderter Link) und gilt
+                    daher nicht als verifizierter Leistungsnachweis.
                   </span>
                 </div>
               </div>
