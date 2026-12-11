@@ -506,10 +506,6 @@ function PrivacyPage() {
             Werbedienste später hinzukommen, werden sie nicht vor einer dafür nötigen
             Einwilligung aktiviert. Es werden keine externen Schriftarten oder
             eingebetteten Inhalte geladen; die Darstellung verwendet Systemschriften.
-            Zur App-Installation (PWA) und besseren Verfügbarkeit kann dein Browser
-            statische Dateien der Website (HTML, CSS, Skripte, Bilder) lokal über
-            einen Service Worker zwischenspeichern; Anmelde-Callbacks, OAuth-Tokens
-            und geteilte Zertifikatslinks werden dabei nicht zwischengespeichert.
             Bei einer von dir gestarteten Anmeldung können Google und Supabase auf
             ihren eigenen Seiten und Domains eigene technische Speichermechanismen
             verwenden.
