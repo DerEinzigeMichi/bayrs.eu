@@ -27,8 +27,8 @@ export function CertificateCard({ certificate, interactive = true, titleId }: Ce
     const x = (event.clientX - rect.left) / rect.width;
     const y = (event.clientY - rect.top) / rect.height;
     setTilt({
-      rx: (0.5 - y) * 5.5,
-      ry: (x - 0.5) * 7,
+      rx: (0.5 - y) * 3,
+      ry: (x - 0.5) * 4,
       mx: Math.round(x * 100),
       my: Math.round(y * 100),
       active: true,
@@ -41,6 +41,9 @@ export function CertificateCard({ certificate, interactive = true, titleId }: Ce
 
   const displayName = certificate.recipientName.trim() || "BAYRS-Mitglied";
   const formattedDate = formatCertificateDate(certificate.issuedAt);
+  const kickerText = certificate.edition
+    ? `${certificate.edition} · Allgemeinwissen-Zertifikat`
+    : "Allgemeinwissen-Zertifikat";
 
   return (
     <div className="bayrs-cert-stage">
@@ -59,131 +62,65 @@ export function CertificateCard({ certificate, interactive = true, titleId }: Ce
           } as React.CSSProperties
         }
       >
-        <div className="bayrs-cert-ambient" aria-hidden="true">
-          <svg className="bayrs-cert-orbits" viewBox="0 0 800 540" fill="none">
-            <ellipse
-              cx="400"
-              cy="270"
-              rx="340"
-              ry="160"
-              transform="rotate(-14 400 270)"
-              stroke="rgba(163, 197, 255, 0.11)"
-              strokeWidth="1"
-            />
-            <ellipse
-              cx="400"
-              cy="270"
-              rx="255"
-              ry="210"
-              transform="rotate(24 400 270)"
-              stroke="rgba(214, 184, 118, 0.1)"
-              strokeWidth="1"
-            />
-          </svg>
-        </div>
         <div className="bayrs-cert-sheen" aria-hidden="true" />
-        <div className="bayrs-cert-inner-frame" aria-hidden="true" />
 
         <header className="bayrs-cert-top">
           <span className="bayrs-cert-wordmark">
             bayrs<span>.</span>
           </span>
-          <span className="bayrs-cert-badge">OFFIZIELLES MEISTER-ZERTIFIKAT</span>
-          <span className="bayrs-cert-id">ID: {certificate.id}</span>
+          <span className="bayrs-cert-status">
+            <span className="bayrs-cert-status-dot" aria-hidden="true" />
+            Verifiziertes Zertifikat
+          </span>
         </header>
 
         <div className="bayrs-cert-main">
-          {certificate.edition && (
-            <div className="bayrs-cert-edition">
-              <span aria-hidden="true">✦</span> {certificate.edition}
-            </div>
-          )}
-          <span className="bayrs-cert-kicker">VERLIEHEN AN</span>
+          <span className="bayrs-cert-kicker">{kickerText}</span>
           <h3 className="bayrs-cert-name" id={titleId}>
             {displayName}
           </h3>
-          <div className="bayrs-cert-rule" aria-hidden="true" />
           <p className="bayrs-cert-statement">
-            für das fehlerfreie Bestehen aller <strong>100 schweren Fragen</strong> im
-            BAYRS-Allgemeinwissen-Quiz
+            Alle 100 schweren Fragen des BAYRS-Quiz fehlerfrei bestanden.
           </p>
         </div>
 
-        <div className="bayrs-cert-meta">
-          <div className="bayrs-cert-meta-card">
-            <span>ERGEBNIS</span>
-            <strong>{certificate.score} / {certificate.totalQuestions}</strong>
+        <dl className="bayrs-cert-meta">
+          <div className="bayrs-cert-meta-item">
+            <dt>Ergebnis</dt>
+            <dd>{certificate.score} / {certificate.totalQuestions}</dd>
           </div>
-          <div className="bayrs-cert-meta-card">
-            <span>SCHWIERIGKEIT</span>
-            <strong>Schwer (100 %)</strong>
+          <div className="bayrs-cert-meta-item">
+            <dt>Stufe</dt>
+            <dd>Schwer</dd>
           </div>
-          <div className="bayrs-cert-meta-card">
-            <span>AUSGESTELLT AM</span>
-            <strong>{formattedDate}</strong>
+          <div className="bayrs-cert-meta-item">
+            <dt>Datum</dt>
+            <dd>{formattedDate}</dd>
           </div>
-        </div>
+          <div className="bayrs-cert-meta-item">
+            <dt>ID</dt>
+            <dd className="is-mono">{certificate.id}</dd>
+          </div>
+        </dl>
 
         <footer className="bayrs-cert-footer">
-          <div className="bayrs-cert-signature">
-            <div className="bayrs-cert-sig-line" />
+          <div className="bayrs-cert-issuer">
             <strong>Michael Bayr</strong>
-            <span>Gründer · bayrs.eu</span>
+            <span>Gründer, bayrs.eu</span>
           </div>
 
-          <div className="bayrs-cert-seal" aria-hidden="true">
-            <svg viewBox="0 0 104 104" fill="none">
-              <circle cx="52" cy="52" r="47" stroke="rgba(214, 184, 118, 0.78)" strokeWidth="1.8" />
-              <circle
-                cx="52"
-                cy="52"
-                r="39"
-                stroke="rgba(163, 197, 255, 0.45)"
-                strokeWidth="1.2"
-                strokeDasharray="3.5 3.5"
+          <div className="bayrs-cert-verified-mark">
+            <svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18" fill="none">
+              <circle cx="10" cy="10" r="9" fill="rgba(48, 209, 88, 0.14)" stroke="#30d158" strokeWidth="1.4" />
+              <path
+                d="M6.4 10.2l2.3 2.3 4.9-5"
+                stroke="#30d158"
+                strokeWidth="1.7"
+                strokeLinecap="round"
+                strokeLinejoin="round"
               />
-              <text
-                x="52"
-                y="38"
-                textAnchor="middle"
-                fill="#f3d999"
-                fontSize="10"
-                fontWeight="700"
-                letterSpacing="1.8"
-                fontFamily="monospace"
-              >
-                BAYRS
-              </text>
-              <text
-                x="52"
-                y="55"
-                textAnchor="middle"
-                fill="#ffffff"
-                fontSize="13"
-                fontWeight="700"
-                fontFamily="monospace"
-              >
-                100/100
-              </text>
-              <text
-                x="52"
-                y="70"
-                textAnchor="middle"
-                fill="#66c59c"
-                fontSize="7.5"
-                fontWeight="600"
-                letterSpacing="1.2"
-                fontFamily="monospace"
-              >
-                VERIFIZIERT
-              </text>
             </svg>
-          </div>
-
-          <div className="bayrs-cert-verify">
-            <span>VERIFIZIERUNG</span>
-            <strong>bayrs.eu/zertifikat.html</strong>
-            <small>{certificate.id}</small>
+            <span>bayrs.eu</span>
           </div>
         </footer>
       </article>

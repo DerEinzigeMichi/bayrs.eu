@@ -205,7 +205,7 @@ function drawRoundedRect(
 
 export async function exportCertificatePng(cert: BayrsCertificate): Promise<void> {
   const width = 2400;
-  const height = 1700;
+  const height = 1500;
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
@@ -215,233 +215,160 @@ export async function exportCertificatePng(cert: BayrsCertificate): Promise<void
 
   const fontStack = '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
   const monoStack = '"SFMono-Regular", Consolas, "Liberation Mono", monospace';
+  const padX = 150;
 
-  // Background gradient
+  // Obsidian-graphite background
   const bg = ctx.createLinearGradient(0, 0, width, height);
-  bg.addColorStop(0, "#0b1322");
-  bg.addColorStop(0.52, "#132238");
-  bg.addColorStop(1, "#1a2e4a");
+  bg.addColorStop(0, "#0b0e14");
+  bg.addColorStop(0.55, "#111622");
+  bg.addColorStop(1, "#161d2c");
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, width, height);
 
-  // Ambient glows
-  const blueGlow = ctx.createRadialGradient(width * 0.82, height * 0.2, 40, width * 0.82, height * 0.2, 780);
-  blueGlow.addColorStop(0, "rgba(163, 197, 255, 0.22)");
-  blueGlow.addColorStop(1, "rgba(163, 197, 255, 0)");
+  // Subtle top-right Apple-blue ambient glow
+  const blueGlow = ctx.createRadialGradient(width * 0.85, height * 0.14, 20, width * 0.85, height * 0.14, 780);
+  blueGlow.addColorStop(0, "rgba(41, 151, 255, 0.13)");
+  blueGlow.addColorStop(1, "rgba(41, 151, 255, 0)");
   ctx.fillStyle = blueGlow;
   ctx.fillRect(0, 0, width, height);
 
-  const coralGlow = ctx.createRadialGradient(width * 0.16, height * 0.86, 40, width * 0.16, height * 0.86, 680);
-  coralGlow.addColorStop(0, "rgba(255, 149, 104, 0.14)");
-  coralGlow.addColorStop(1, "rgba(255, 149, 104, 0)");
-  ctx.fillStyle = coralGlow;
-  ctx.fillRect(0, 0, width, height);
-
-  // Subtle architectural orbital rings
+  // Crisp single hairline border
   ctx.save();
-  ctx.strokeStyle = "rgba(163, 197, 255, 0.08)";
+  drawRoundedRect(ctx, 54, 54, width - 108, height - 108, 40);
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.12)";
   ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.ellipse(width * 0.5, height * 0.52, 860, 420, -0.22, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.ellipse(width * 0.5, height * 0.52, 680, 560, 0.35, 0, Math.PI * 2);
   ctx.stroke();
   ctx.restore();
 
-  // Outer frame & inner hairline
-  ctx.save();
-  drawRoundedRect(ctx, 72, 72, width - 144, height - 144, 44);
-  ctx.strokeStyle = "rgba(214, 184, 118, 0.55)";
-  ctx.lineWidth = 3;
-  ctx.stroke();
+  // Top bar: Wordmark (left) & Verified pill (right)
+  ctx.textBaseline = "middle";
+  ctx.font = `750 62px ${fontStack}`;
+  ctx.fillStyle = "#f5f5f7";
+  ctx.textAlign = "left";
+  ctx.fillText("bayrs", padX, 175);
+  const bayrsWidth = ctx.measureText("bayrs").width;
+  ctx.fillStyle = "#2997ff";
+  ctx.fillText(".", padX + bayrsWidth, 175);
 
-  drawRoundedRect(ctx, 98, 98, width - 196, height - 196, 30);
-  ctx.strokeStyle = "rgba(163, 197, 255, 0.18)";
+  const pillText = "VERIFIZIERTES ZERTIFIKAT";
+  ctx.font = `600 22px ${fontStack}`;
+  const pillTextW = ctx.measureText(pillText).width;
+  const pillW = pillTextW + 96;
+  const pillX = width - padX - pillW;
+  drawRoundedRect(ctx, pillX, 145, pillW, 60, 30);
+  ctx.fillStyle = "rgba(255, 255, 255, 0.05)";
+  ctx.fill();
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.12)";
   ctx.lineWidth = 1.5;
   ctx.stroke();
-  ctx.restore();
 
-  // Top bar: Wordmark, Pill, Certificate ID
-  ctx.textBaseline = "middle";
-  ctx.font = `750 64px ${fontStack}`;
-  ctx.fillStyle = "#f5f7fc";
-  ctx.textAlign = "left";
-  ctx.fillText("bayrs", 160, 195);
-  const bayrsWidth = ctx.measureText("bayrs").width;
-  ctx.fillStyle = "#a3c5ff";
-  ctx.fillText(".", 160 + bayrsWidth, 195);
-
-  // Center pill
-  const pillText = "OFFIZIELLES MEISTER-ZERTIFIKAT";
-  ctx.font = `600 22px ${monoStack}`;
-  const pillTextWidth = ctx.measureText(pillText).width;
-  const pillW = pillTextWidth + 68;
-  const pillX = (width - pillW) / 2;
-  drawRoundedRect(ctx, pillX, 165, pillW, 58, 29);
-  ctx.fillStyle = "rgba(214, 184, 118, 0.12)";
+  ctx.beginPath();
+  ctx.arc(pillX + 34, 175, 7, 0, Math.PI * 2);
+  ctx.fillStyle = "#30d158";
   ctx.fill();
-  ctx.strokeStyle = "rgba(214, 184, 118, 0.5)";
-  ctx.lineWidth = 2;
-  ctx.stroke();
-  ctx.fillStyle = "#f3d999";
-  ctx.textAlign = "center";
-  ctx.fillText(pillText, width / 2, 195);
 
-  // Right ID
-  ctx.textAlign = "right";
+  ctx.fillStyle = "#e5e7eb";
+  ctx.textAlign = "left";
+  ctx.fillText(pillText, pillX + 56, 176);
+
+  // Main editorial block (left-aligned)
+  const kickerText = cert.edition
+    ? `${cert.edition.toUpperCase()} · ALLGEMEINWISSEN-ZERTIFIKAT`
+    : "ALLGEMEINWISSEN-ZERTIFIKAT";
   ctx.font = `600 24px ${monoStack}`;
-  ctx.fillStyle = "#a3c5ff";
-  ctx.fillText(`ID: ${cert.id}`, width - 160, 195);
-
-  // Edition badge (if present)
-  let centerOffsetY = 0;
-  if (cert.edition) {
-    const edText = `✦ ${cert.edition.toUpperCase()}`;
-    ctx.font = `600 22px ${monoStack}`;
-    const edW = ctx.measureText(edText).width + 64;
-    drawRoundedRect(ctx, (width - edW) / 2, 290, edW, 50, 25);
-    ctx.fillStyle = "rgba(255, 149, 104, 0.14)";
-    ctx.fill();
-    ctx.strokeStyle = "rgba(255, 149, 104, 0.5)";
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-    ctx.fillStyle = "#ffb58f";
-    ctx.textAlign = "center";
-    ctx.fillText(edText, width / 2, 316);
-    centerOffsetY = 48;
-  }
-
-  // Recipient block
-  ctx.textAlign = "center";
-  ctx.font = `600 24px ${monoStack}`;
-  ctx.fillStyle = "#9fc4f6";
-  ctx.fillText("VERLIEHEN AN", width / 2, 430 + centerOffsetY);
+  ctx.fillStyle = "#8e99ad";
+  ctx.fillText(kickerText, padX, 395);
 
   const displayName = cert.recipientName.trim() || "BAYRS-Mitglied";
-  let nameFontSize = 116;
+  let nameFontSize = 128;
   ctx.font = `750 ${nameFontSize}px ${fontStack}`;
-  while (ctx.measureText(displayName).width > width - 420 && nameFontSize > 52) {
+  while (ctx.measureText(displayName).width > width - padX * 2 && nameFontSize > 56) {
     nameFontSize -= 4;
     ctx.font = `750 ${nameFontSize}px ${fontStack}`;
   }
-  ctx.fillStyle = "#ffffff";
-  ctx.fillText(displayName, width / 2, 555 + centerOffsetY);
+  ctx.fillStyle = "#f5f5f7";
+  ctx.fillText(displayName, padX, 520);
 
-  // Divider line under name
-  const lineGrad = ctx.createLinearGradient(width / 2 - 280, 0, width / 2 + 280, 0);
-  lineGrad.addColorStop(0, "rgba(163, 197, 255, 0)");
-  lineGrad.addColorStop(0.5, "rgba(214, 184, 118, 0.7)");
-  lineGrad.addColorStop(1, "rgba(163, 197, 255, 0)");
-  ctx.strokeStyle = lineGrad;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(width / 2 - 280, 640 + centerOffsetY);
-  ctx.lineTo(width / 2 + 280, 640 + centerOffsetY);
-  ctx.stroke();
-
-  // Statement
-  ctx.font = `500 38px ${fontStack}`;
-  ctx.fillStyle = "#d8e4f5";
+  ctx.font = `450 40px ${fontStack}`;
+  ctx.fillStyle = "#a1aab8";
   ctx.fillText(
-    "für das fehlerfreie Bestehen aller 100 schweren Fragen",
-    width / 2,
-    720 + centerOffsetY,
-  );
-  ctx.fillText(
-    "im BAYRS-Allgemeinwissen-Quiz",
-    width / 2,
-    776 + centerOffsetY,
+    "Alle 100 schweren Fragen des BAYRS-Quiz fehlerfrei bestanden.",
+    padX,
+    635,
   );
 
-  // 3 Metadata Cards
-  const cardY = 935;
-  const cardW = 620;
-  const cardH = 180;
-  const gap = 50;
-  const startX = (width - (cardW * 3 + gap * 2)) / 2;
-  const metaItems = [
-    { label: "ERGEBNIS", value: "100 / 100 (100 %)" },
-    { label: "SCHWIERIGKEIT", value: "Schwer" },
-    { label: "AUSGESTELLT AM", value: formatCertificateDate(cert.issuedAt) },
-  ];
-
-  metaItems.forEach((item, index) => {
-    const cx = startX + index * (cardW + gap);
-    drawRoundedRect(ctx, cx, cardY, cardW, cardH, 24);
-    ctx.fillStyle = "rgba(13, 22, 37, 0.68)";
-    ctx.fill();
-    ctx.strokeStyle = "rgba(163, 197, 255, 0.22)";
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-
-    ctx.textAlign = "center";
-    ctx.font = `600 21px ${monoStack}`;
-    ctx.fillStyle = "#96adc9";
-    ctx.fillText(item.label, cx + cardW / 2, cardY + 58);
-
-    ctx.font = `700 34px ${fontStack}`;
-    ctx.fillStyle = "#f5f8fd";
-    ctx.fillText(item.value, cx + cardW / 2, cardY + 116);
-  });
-
-  // Footer: Issuer (left), Seal (center), Verify URL (right)
-  const footerY = 1390;
-
-  ctx.strokeStyle = "rgba(163, 197, 255, 0.35)";
+  // Hairline divider above specs
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.10)";
   ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.moveTo(160, footerY - 10);
-  ctx.lineTo(470, footerY - 10);
+  ctx.moveTo(padX, 825);
+  ctx.lineTo(width - padX, 825);
   ctx.stroke();
 
+  // 4-column clean spec row (no boxed cards)
+  const specY = 910;
+  const colW = (width - padX * 2) / 4;
+  const specs = [
+    { label: "ERGEBNIS", value: `${cert.score} / ${cert.totalQuestions}`, mono: false },
+    { label: "STUFE", value: "Schwer", mono: false },
+    { label: "DATUM", value: formatCertificateDate(cert.issuedAt), mono: false },
+    { label: "ID", value: cert.id, mono: true },
+  ];
+
+  specs.forEach((item, index) => {
+    const cx = padX + index * colW;
+    ctx.textAlign = "left";
+    ctx.font = `600 22px ${fontStack}`;
+    ctx.fillStyle = "#8e99ad";
+    ctx.fillText(item.label, cx, specY);
+
+    ctx.font = `650 38px ${item.mono ? monoStack : fontStack}`;
+    ctx.fillStyle = "#f5f5f7";
+    ctx.fillText(item.value, cx, specY + 62);
+  });
+
+  // Hairline divider above footer
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.10)";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(padX, 1140);
+  ctx.lineTo(width - padX, 1140);
+  ctx.stroke();
+
+  // Minimal Footer: Issuer (left) & Verified mark (right)
+  const footerY = 1275;
   ctx.textAlign = "left";
-  ctx.font = `650 26px ${fontStack}`;
-  ctx.fillStyle = "#f5f7fc";
-  ctx.fillText("Michael Bayr", 160, footerY + 28);
-  ctx.font = `500 20px ${monoStack}`;
-  ctx.fillStyle = "#96adc9";
-  ctx.fillText("GRÜNDER · BAYRS.EU", 160, footerY + 64);
+  ctx.font = `650 34px ${fontStack}`;
+  ctx.fillStyle = "#f5f5f7";
+  ctx.fillText("Michael Bayr", padX, footerY - 12);
+  ctx.font = `500 24px ${fontStack}`;
+  ctx.fillStyle = "#8e99ad";
+  ctx.fillText("Gründer, bayrs.eu", padX, footerY + 32);
 
-  // Geometric verification seal in center
-  const sealX = width / 2;
-  const sealY = footerY + 12;
-  ctx.save();
-  ctx.strokeStyle = "rgba(214, 184, 118, 0.72)";
+  // Right verified mark
+  const markX = width - padX - 150;
+  ctx.beginPath();
+  ctx.arc(markX, footerY + 6, 24, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(48, 209, 88, 0.14)";
+  ctx.fill();
+  ctx.strokeStyle = "#30d158";
   ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.arc(sealX, sealY, 92, 0, Math.PI * 2);
   ctx.stroke();
-  ctx.setLineDash([6, 6]);
-  ctx.strokeStyle = "rgba(163, 197, 255, 0.45)";
-  ctx.lineWidth = 2;
+
   ctx.beginPath();
-  ctx.arc(sealX, sealY, 74, 0, Math.PI * 2);
+  ctx.moveTo(markX - 9, footerY + 7);
+  ctx.lineTo(markX - 2, footerY + 14);
+  ctx.lineTo(markX + 11, footerY - 1);
+  ctx.strokeStyle = "#30d158";
+  ctx.lineWidth = 3.5;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
   ctx.stroke();
-  ctx.restore();
 
-  ctx.textAlign = "center";
-  ctx.font = `700 24px ${monoStack}`;
-  ctx.fillStyle = "#f3d999";
-  ctx.fillText("BAYRS", sealX, sealY - 24);
-  ctx.font = `750 28px ${monoStack}`;
-  ctx.fillStyle = "#ffffff";
-  ctx.fillText("100/100", sealX, sealY + 8);
-  ctx.font = `600 16px ${monoStack}`;
-  ctx.fillStyle = "#66c59c";
-  ctx.fillText("VERIFIZIERT", sealX, sealY + 38);
-
-  // Right verification URL
   ctx.textAlign = "right";
-  ctx.font = `600 22px ${monoStack}`;
-  ctx.fillStyle = "#a3c5ff";
-  ctx.fillText("VERIFIZIERUNG", width - 160, footerY - 6);
-  ctx.font = `500 22px ${monoStack}`;
-  ctx.fillStyle = "#d8e4f5";
-  ctx.fillText("bayrs.eu/zertifikat.html", width - 160, footerY + 30);
-  ctx.font = `500 19px ${monoStack}`;
-  ctx.fillStyle = "#96adc9";
-  ctx.fillText(cert.id, width - 160, footerY + 64);
+  ctx.font = `600 28px ${fontStack}`;
+  ctx.fillStyle = "#e5e7eb";
+  ctx.fillText("bayrs.eu", width - padX, footerY + 8);
 
   const blob = await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob((result) => {
