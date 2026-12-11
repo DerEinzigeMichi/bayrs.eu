@@ -293,13 +293,16 @@ export default function AuthPage() {
   return (
     <div className="inner-page">
       <section className="account-page">
-        <div className="account-heading" data-reveal>
-          <span className="section-label">BAYRS / MITGLIEDERBEREICH</span>
-          <h1>Dein <span>Quiz.</span></h1>
-          <p>
-            Melde dich an und teste dein Allgemeinwissen in bis zu 100 Quiz-Stufen — inklusive offizieller Zertifizierung.
-          </p>
-        </div>
+        {!session && (
+          <div className="account-heading" data-reveal>
+            <span className="section-label">BAYRS / MITGLIEDERBEREICH</span>
+            <h1>Dein <span>Quiz.</span></h1>
+            <p>
+              Melde dich kostenlos an und teste dein Allgemeinwissen in bis zu 100 Quiz-Stufen —
+              inklusive kryptografisch verifiziertem Zertifikat.
+            </p>
+          </div>
+        )}
         {supabaseConfigMissing ? (
           <div className="account-notice" data-reveal role="status">
             <strong>Anmeldung noch nicht eingerichtet</strong>
@@ -316,30 +319,38 @@ export default function AuthPage() {
                 <span className="account-member-label">WILLKOMMEN ZURÜCK</span>
                 <p>Angemeldet als <strong>{session.user.email}</strong></p>
               </div>
-              <span className="account-member-badge"><span aria-hidden="true">✦</span> ANGEMELDET</span>
+              <div className="account-member-bar-right">
+                <span className="account-member-badge"><span aria-hidden="true">✦</span> ANGEMELDET</span>
+                <button
+                  className="account-signout-compact"
+                  type="button"
+                  onClick={() => void signOut()}
+                  disabled={busy}
+                >
+                  Abmelden <span aria-hidden="true">↗</span>
+                </button>
+              </div>
             </div>
             <QuizGame user={session.user} />
-            <div className="account-actions">
-              <button className="account-button account-signout" type="button" onClick={() => void signOut()} disabled={busy}>
-                Abmelden <span aria-hidden="true">↗</span>
-              </button>
-            </div>
-            <section className="account-danger-zone" aria-labelledby="delete-account-heading">
-              <div>
-                <span className="danger-label">KONTO-VERWALTUNG</span>
-                <h2 id="delete-account-heading">BAYRS-Konto löschen</h2>
-                <p>
-                  Entfernt dein BAYRS-Konto und widerruft die BAYRS-Freigaben bei den
-                  verknüpften Anbietern. Deine Google- und GitHub-Konten bleiben unverändert.
-                </p>
-                <p className="account-delete-note">
-                  Achtung: Ein gespeichertes BAYRS-Zertifikat wird dabei ebenfalls endgültig gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.
-                </p>
-              </div>
-              <button className="account-delete-button" type="button" onClick={() => void deleteAccount()} disabled={busy}>
-                {busy ? "Anbieter werden bestätigt …" : "Konto und Freigaben löschen"}
-              </button>
-            </section>
+            <details className="account-manage-details">
+              <summary>Konto verwalten &amp; löschen</summary>
+              <section className="account-danger-zone" aria-labelledby="delete-account-heading">
+                <div>
+                  <span className="danger-label">KONTO-VERWALTUNG</span>
+                  <h2 id="delete-account-heading">BAYRS-Konto löschen</h2>
+                  <p>
+                    Entfernt dein BAYRS-Konto und widerruft die BAYRS-Freigaben bei den
+                    verknüpften Anbietern. Deine Google- und GitHub-Konten bleiben unverändert.
+                  </p>
+                  <p className="account-delete-note">
+                    Achtung: Ein gespeichertes BAYRS-Zertifikat wird dabei ebenfalls endgültig gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.
+                  </p>
+                </div>
+                <button className="account-delete-button" type="button" onClick={() => void deleteAccount()} disabled={busy}>
+                  {busy ? "Anbieter werden bestätigt …" : "Konto und Freigaben löschen"}
+                </button>
+              </section>
+            </details>
           </div>
         ) : (
           <div className="account-login-layout" data-reveal>
@@ -348,7 +359,7 @@ export default function AuthPage() {
                 <span className="account-panel-label">DEIN ZUGANG</span>
                 <h2>Anmelden für ein Quiz-Spiel</h2>
                 <p>
-                  Melde dich mit Google oder GitHub an. Dein Anbieter-Passwort wird nicht an BAYRS übermittelt.
+                  Melde dich kostenlos mit Google oder GitHub an. Dein Anbieter-Passwort wird nicht an BAYRS übermittelt.
                 </p>
               </div>
               <div className="account-provider-list">
@@ -375,6 +386,25 @@ export default function AuthPage() {
               )}
               <p className="account-provider-note">Sichere Anmeldung über OAuth · Kein BAYRS-Passwort</p>
             </div>
+
+            <aside className="account-panel account-cert-teaser" aria-label="Das BAYRS-Meister-Zertifikat">
+              <div>
+                <span className="account-panel-label">🏆 BELOHNUNG · 100 / 100 SCHWER</span>
+                <h2>Das BAYRS-Zertifikat</h2>
+                <p>
+                  Wer alle 100 schweren Fragen aus 600 Wissensfragen fehlerfrei meistert, schaltet
+                  sein persönliches Zertifikat frei — 100 % kostenlos.
+                </p>
+              </div>
+              <ul className="account-cert-perks">
+                <li><strong>Kryptografisch verifiziert:</strong> Digitale ECDSA-Signatur &amp; persönliche Zertifikat-ID</li>
+                <li><strong>Gründer-Signatur &amp; Siegel:</strong> Hochauflösender PNG- &amp; A4-PDF-Export</li>
+                <li><strong>LinkedIn-Integration:</strong> Direkt zum Profil hinzufügen oder als Beitrag teilen</li>
+              </ul>
+              <a className="account-button secondary cert-teaser-link" href="./zertifikat.html">
+                Muster-Zertifikat ansehen <span aria-hidden="true">↗</span>
+              </a>
+            </aside>
           </div>
         )}
         {notice && !accountDeleted && <p className="account-status" role="status">{notice}</p>}

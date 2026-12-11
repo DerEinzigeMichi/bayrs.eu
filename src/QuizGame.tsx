@@ -21,7 +21,7 @@ type QuizDifficultySelection = QuizDifficulty | "mixed";
 type QuizMode = "knockout" | "practice";
 type QuizStatus = "ready" | "playing" | "answered" | "lost" | "won";
 type StageResult = "correct" | "incorrect" | null;
-type ActiveModal = "none" | "help" | "result" | "certificate";
+type ActiveModal = "none" | "settings" | "help" | "result" | "certificate";
 
 interface QuizState {
   questions: QuizQuestion[];
@@ -571,114 +571,53 @@ export default function QuizGame({ user }: { user: User }) {
         </div>
       )}
 
-      <div className="quiz-stats" aria-label="Sitzungsübersicht">
-        <div className="quiz-stat">
-          <span>GESPIELT</span>
-          <strong>{playedTotal}</strong>
+      <div className="quiz-control-bar">
+        <div className="quiz-control-meta">
+          <div className="quiz-config-pills" aria-label="Aktuelle Quiz-Einstellungen">
+            <span className="quiz-config-pill">{difficultyLabels[difficulty]}</span>
+            <span className="quiz-config-pill">{modeLabels[mode]}</span>
+            <span className="quiz-config-pill">{questionCount} Fragen</span>
+          </div>
+          <div className="quiz-stats-inline" aria-label="Sitzungsübersicht">
+            <span>Gespielt: <strong>{playedTotal}</strong></span>
+            <span>Beste: <strong>{bestScore} / {activeCount}</strong></span>
+            <span>Im Stapel: <strong>{remainingInDeck} / {poolSize}</strong></span>
+          </div>
         </div>
-        <div className="quiz-stat">
-          <span>BESTE RUNDE</span>
-          <strong>{bestScore} / {activeCount}</strong>
+
+        <div className="quiz-control-actions">
+          <button
+            aria-label="Quiz-Einstellungen öffnen"
+            className="quiz-settings-btn"
+            onClick={() => setActiveModal("settings")}
+            type="button"
+          >
+            <span aria-hidden="true">⚙️</span>
+            <span>Einstellungen</span>
+          </button>
+          <button className="account-button quiz-start" onClick={startQuiz} type="button">
+            {game.status === "ready" ? "Quiz starten" : game.status === "playing" || game.status === "answered" ? "Neue Runde" : "Nochmal spielen"}
+          </button>
         </div>
-        <div className="quiz-stat">
-          <span>NOCH IM STAPEL</span>
-          <strong>{remainingInDeck} / {poolSize}</strong>
-        </div>
-      </div>
-
-      <div className="quiz-toolbar">
-        <label className="quiz-difficulty" htmlFor="quiz-difficulty">
-          Schwierigkeitsgrad
-          <select
-            id="quiz-difficulty"
-            onChange={(event) => {
-              const value = event.currentTarget.value;
-              if (value === "mixed" || value === "easy" || value === "medium" || value === "hard") {
-                setDifficulty(value);
-                const deck = deckRef.current[value];
-                setRemainingInDeck(deck.length === 0 ? getPoolForSelection(value).length : deck.length);
-                if (game.status === "playing" || game.status === "answered") {
-                  startRound(value, questionCount);
-                  showToast(`Schwierigkeit auf „${difficultyLabels[value]}“ geändert — neue Runde gestartet.`);
-                } else {
-                  setGame(createEmptyQuiz(questionCount));
-                }
-              }
-            }}
-            value={difficulty}
-          >
-            <option value="mixed">Zufällig (Alle Schwierigkeiten)</option>
-            <option value="easy">Einfach</option>
-            <option value="medium">Mittel</option>
-            <option value="hard">Schwer</option>
-          </select>
-        </label>
-
-        <label className="quiz-difficulty" htmlFor="quiz-mode">
-          Spielmodus
-          <select
-            id="quiz-mode"
-            onChange={(event) => {
-              const value = event.currentTarget.value;
-              if (value === "knockout" || value === "practice") {
-                setMode(value);
-                if (game.status === "playing" || game.status === "answered") {
-                  startRound(difficulty, questionCount);
-                  showToast(`Modus auf „${modeLabels[value]}“ geändert — neue Runde gestartet.`);
-                } else {
-                  setGame(createEmptyQuiz(questionCount));
-                }
-              }
-            }}
-            value={mode}
-          >
-            <option value="knockout">K.-o.-Modus (1 Fehler = Ende)</option>
-            <option value="practice">Übungsmodus (alle Fragen)</option>
-          </select>
-        </label>
-
-        <label className="quiz-difficulty" htmlFor="quiz-size">
-          Rundengröße
-          <select
-            id="quiz-size"
-            onChange={(event) => {
-              const nextSize = Number(event.currentTarget.value);
-              if (roundSizeOptions.includes(nextSize as (typeof roundSizeOptions)[number])) {
-                setQuestionCount(nextSize);
-                if (game.status === "playing" || game.status === "answered") {
-                  startRound(difficulty, nextSize);
-                  showToast(`Rundengröße auf ${nextSize} Fragen geändert — neue Runde gestartet.`);
-                } else {
-                  setGame(createEmptyQuiz(nextSize));
-                }
-              }
-            }}
-            value={questionCount}
-          >
-            <option value={10}>10 Fragen</option>
-            <option value={25}>25 Fragen</option>
-            <option value={50}>50 Fragen</option>
-            <option value={100}>100 Fragen</option>
-          </select>
-        </label>
-
-        <button className="account-button quiz-start" onClick={startQuiz} type="button">
-          {game.status === "ready" ? "Quiz starten" : game.status === "playing" || game.status === "answered" ? "Neues Quiz" : "Nochmal spielen"}
-        </button>
       </div>
 
       {game.status === "ready" && (
         <div className="quiz-intro">
           <span className="quiz-intro-mark" aria-hidden="true">{questionCount}</span>
-          <div>
+          <div className="quiz-intro-copy">
             <h3>Bereit für {questionCount} zufällige Fragen?</h3>
             <p>
               Pro Stufe gibt es drei Antwortmöglichkeiten. Fragen wiederholen sich erst, wenn alle{" "}
               {poolSize} Fragen dieser Auswahl gespielt wurden.
               {difficulty === "hard" && questionCount === 100
-                ? " Bei 100/100 auf Schwer wartet dein offizielles BAYRS-Meister-Zertifikat mit LinkedIn-Integration!"
-                : ""}
+                ? " Bei 100/100 auf Schwer wartet dein offizielles BAYRS-Meister-Zertifikat!"
+                : " Tipp: In den Einstellungen kannst du jederzeit auf 100 Fragen · Schwer für das Meister-Zertifikat wechseln."}
             </p>
+            {!savedCertificate && (
+              <a className="quiz-intro-cert-link" href="./zertifikat.html">
+                Muster-Zertifikat ansehen ↗
+              </a>
+            )}
           </div>
         </div>
       )}
@@ -830,6 +769,119 @@ export default function QuizGame({ user }: { user: User }) {
             >
               ✕
             </button>
+
+            {activeModal === "settings" && (
+              <div className="quiz-modal-body">
+                <span className="quiz-kicker">QUIZ-EINSTELLUNGEN</span>
+                <h3 id="quiz-modal-title">Runde anpassen</h3>
+                <p>
+                  Wähle Schwierigkeit, Modus und Rundengröße. Änderungen starten eine laufende Runde neu.
+                </p>
+
+                <div className="quiz-settings-grid">
+                  <label className="quiz-difficulty" htmlFor="quiz-difficulty">
+                    Schwierigkeitsgrad
+                    <select
+                      id="quiz-difficulty"
+                      onChange={(event) => {
+                        const value = event.currentTarget.value;
+                        if (value === "mixed" || value === "easy" || value === "medium" || value === "hard") {
+                          setDifficulty(value);
+                          const deck = deckRef.current[value];
+                          setRemainingInDeck(deck.length === 0 ? getPoolForSelection(value).length : deck.length);
+                          if (game.status === "playing" || game.status === "answered") {
+                            startRound(value, questionCount);
+                            showToast(`Schwierigkeit auf „${difficultyLabels[value]}“ geändert — neue Runde gestartet.`);
+                          } else {
+                            setGame(createEmptyQuiz(questionCount));
+                          }
+                        }
+                      }}
+                      value={difficulty}
+                    >
+                      <option value="mixed">Zufällig (Alle Schwierigkeiten)</option>
+                      <option value="easy">Einfach</option>
+                      <option value="medium">Mittel</option>
+                      <option value="hard">Schwer</option>
+                    </select>
+                  </label>
+
+                  <label className="quiz-difficulty" htmlFor="quiz-mode">
+                    Spielmodus
+                    <select
+                      id="quiz-mode"
+                      onChange={(event) => {
+                        const value = event.currentTarget.value;
+                        if (value === "knockout" || value === "practice") {
+                          setMode(value);
+                          if (game.status === "playing" || game.status === "answered") {
+                            startRound(difficulty, questionCount);
+                            showToast(`Modus auf „${modeLabels[value]}“ geändert — neue Runde gestartet.`);
+                          } else {
+                            setGame(createEmptyQuiz(questionCount));
+                          }
+                        }
+                      }}
+                      value={mode}
+                    >
+                      <option value="knockout">K.-o.-Modus (1 Fehler = Ende)</option>
+                      <option value="practice">Übungsmodus (alle Fragen)</option>
+                    </select>
+                  </label>
+
+                  <label className="quiz-difficulty" htmlFor="quiz-size">
+                    Rundengröße
+                    <select
+                      id="quiz-size"
+                      onChange={(event) => {
+                        const nextSize = Number(event.currentTarget.value);
+                        if (roundSizeOptions.includes(nextSize as (typeof roundSizeOptions)[number])) {
+                          setQuestionCount(nextSize);
+                          if (game.status === "playing" || game.status === "answered") {
+                            startRound(difficulty, nextSize);
+                            showToast(`Rundengröße auf ${nextSize} Fragen geändert — neue Runde gestartet.`);
+                          } else {
+                            setGame(createEmptyQuiz(nextSize));
+                          }
+                        }
+                      }}
+                      value={questionCount}
+                    >
+                      <option value={10}>10 Fragen</option>
+                      <option value={25}>25 Fragen</option>
+                      <option value={50}>50 Fragen</option>
+                      <option value={100}>100 Fragen</option>
+                    </select>
+                  </label>
+                </div>
+
+                <button
+                  className="quiz-preset-btn"
+                  onClick={() => {
+                    setDifficulty("hard");
+                    setMode("knockout");
+                    setQuestionCount(100);
+                    const deck = deckRef.current.hard;
+                    setRemainingInDeck(deck.length === 0 ? getPoolForSelection("hard").length : deck.length);
+                    startRound("hard", 100);
+                    showToast("Zertifikat-Challenge gestartet: 100 Fragen · Schwer · K.-o.-Modus.");
+                  }}
+                  type="button"
+                >
+                  <span>🏆 Zertifikat-Challenge starten</span>
+                  <small>100 Fragen · Schwer · K.-o.-Modus</small>
+                </button>
+
+                <div className="quiz-modal-actions">
+                  <button className="quiz-modal-secondary" onClick={() => setActiveModal("none")} type="button">
+                    Schließen
+                  </button>
+                  <button className="quiz-next" onClick={startQuiz} type="button">
+                    Runde starten
+                  </button>
+                </div>
+              </div>
+            )}
 
             {activeModal === "help" && (
               <div className="quiz-modal-body">

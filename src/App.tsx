@@ -259,9 +259,37 @@ function HomePage() {
         </div>
       </section>
 
+      <section className="quiz-teaser-section" data-reveal>
+        <div className="quiz-teaser-copy">
+          <span className="section-label">03 / QUIZ &amp; ZERTIFIKAT</span>
+          <h2>Teste dein Wissen.<br /><span>Hol dir das Zertifikat.</span></h2>
+          <p>
+            Im kostenlosen Mitgliederbereich warten 600 Wissensfragen aus Geografie, Kultur,
+            Wissenschaft und IT auf dich. Wer 100 schwere Fragen fehlerfrei besteht, erhält das
+            kryptografisch verifizierte BAYRS-Meister-Zertifikat für LinkedIn, PNG &amp; PDF.
+          </p>
+          <div className="quiz-teaser-actions">
+            <a href="./konto.html" className="contact-link">
+              Zum Quiz &amp; Konto <span aria-hidden="true">↗</span>
+            </a>
+            <a href="./zertifikat.html" className="copy-email-btn">
+              Muster-Zertifikat ansehen
+            </a>
+          </div>
+        </div>
+        <div className="quiz-teaser-card" aria-hidden="true">
+          <div className="quiz-teaser-card-top">
+            <span className="quiz-teaser-badge">✦ MEISTER-ZERTIFIKAT</span>
+            <span className="quiz-teaser-score">100 / 100</span>
+          </div>
+          <strong>bayrs<span>.</span> Excellence Award</strong>
+          <p>ECDSA-verifiziert · Gründer-Signatur · 100 % kostenlos</p>
+        </div>
+      </section>
+
       <section className="contact-section" data-reveal>
         <div className="contact-section-copy">
-          <span className="section-label">03 / KONTAKT</span>
+          <span className="section-label">04 / KONTAKT</span>
           <h2>Eine gute Idee<br />fängt mit <span>Hallo</span> an.</h2>
           <a href="./contact.html" className="contact-link">
             Zur Kontaktseite <span aria-hidden="true">↗</span>
