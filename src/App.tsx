@@ -340,6 +340,9 @@ function ContactPage() {
               {copiedEmail ? "Kopiert ✓" : "Adresse kopieren"}
             </button>
           </div>
+          <span className="sr-only" role="status" aria-live="polite">
+            {copiedEmail ? "E-Mail-Adresse bayrs.eu@gmail.com in die Zwischenablage kopiert." : ""}
+          </span>
         </div>
         <div className="contact-orb" aria-hidden="true">B.</div>
       </section>
@@ -373,7 +376,7 @@ function TermsPage() {
         <span className="section-label">INFORMATIONEN</span>
         <h1>Nutzungsbedingungen</h1>
         <div className="legal-copy">
-          <p><strong>Stand:</strong> 4. Dezember 2026</p>
+          <p><strong>Stand:</strong> 11. Dezember 2026</p>
 
           <h2>Geltungsbereich und aktueller Umfang</h2>
           <p>
@@ -410,12 +413,16 @@ function TermsPage() {
           </p>
           <p>
             Nach der Anmeldung steht ein Allgemeinwissen-Quiz mit wählbarer
-            Schwierigkeit und bis zu 100 Fragen pro Runde zur Verfügung. Antworten und
-            Punktestand einer Runde werden nur im aktiven Browser verarbeitet. Wer 100 von
-            100 Fragen auf „Schwer“ besteht, erhält ein privates Zertifikat (Zertifikat-ID,
-            Ausstellungsdatum, frei wählbarer Anzeigename), das ausschließlich im eigenen
+            Schwierigkeit, kurzen Antworterklärungen und bis zu 100 Fragen pro Runde
+            zur Verfügung. Antworten, Erklärungen und Punktestand einer Runde werden
+            nur lokal im aktiven Browser verarbeitet. Wer 100 von 100 Fragen auf
+            „Schwer“ besteht, erhält ein privates Zertifikat (Zertifikat-ID,
+            Ausstellungsdatum, einmalig festlegbarer Anzeigename sowie – sofern
+            aktiviert – eine digitale ECDSA-Signatur), das ausschließlich im eigenen
             Konto-Profil gespeichert wird, damit es jederzeit wieder geöffnet, geteilt oder
-            einzeln gelöscht werden kann. Es gibt keine öffentliche Teilnehmerliste.
+            einzeln gelöscht werden kann. Es gibt keine öffentliche Teilnehmerliste;
+            geteilte Links ohne gültige kryptografische Signatur gelten nur als
+            ungeprüfte Vorschau.
           </p>
 
           <h2>Verfügbarkeit und Änderungen</h2>
@@ -499,6 +506,10 @@ function PrivacyPage() {
             Werbedienste später hinzukommen, werden sie nicht vor einer dafür nötigen
             Einwilligung aktiviert. Es werden keine externen Schriftarten oder
             eingebetteten Inhalte geladen; die Darstellung verwendet Systemschriften.
+            Zur App-Installation (PWA) und besseren Verfügbarkeit kann dein Browser
+            statische Dateien der Website (HTML, CSS, Skripte, Bilder) lokal über
+            einen Service Worker zwischenspeichern; Anmelde-Callbacks, OAuth-Tokens
+            und geteilte Zertifikatslinks werden dabei nicht zwischengespeichert.
             Bei einer von dir gestarteten Anmeldung können Google und Supabase auf
             ihren eigenen Seiten und Domains eigene technische Speichermechanismen
             verwenden.
@@ -506,18 +517,24 @@ function PrivacyPage() {
 
           <h2>Allgemeinwissen-Quiz &amp; privates Zertifikat</h2>
           <p>
-            Das Quiz enthält lokal bereitgestellte Allgemeinwissen-Fragen aus
-            Geografie, Kultur, Wissenschaft und IT. Die gewählte Schwierigkeit,
-            Antworten, Fragenfortschritt und Punktestand einer Runde bleiben im
-            Arbeitsspeicher der geöffneten Seite; beim Neuladen oder Verlassen wird die
-            laufende Runde zurückgesetzt. Wenn du alle 100 schweren Fragen fehlerfrei
-            bestehst, werden Zertifikat-ID, Ausstellungsdatum und dein frei gewählter
-            Anzeigename privat in deinen eigenen Supabase-Auth-Metadaten (sowie lokal im
-            Browser) gespeichert, damit ausschließlich du dein Zertifikat jederzeit wieder
-            aufrufen kannst. Es existiert keine öffentliche Teilnehmer- oder
-            Ehrentafel-Datenbank. Du kannst das gespeicherte Zertifikat jederzeit einzeln im
-            Zertifikatsdialog löschen; beim Löschen deines BAYRS-Kontos wird es ebenfalls
-            entfernt.
+            Das Quiz enthält lokal bereitgestellte Allgemeinwissen-Fragen und kurze
+            Erklärungen aus Geografie, Kultur, Wissenschaft und IT. Die gewählte
+            Schwierigkeit, Antworten, Fragenfortschritt und Punktestand einer Runde
+            bleiben im Arbeitsspeicher der geöffneten Seite; beim Neuladen oder
+            Verlassen wird die laufende Runde zurückgesetzt. Wenn du alle 100 schweren
+            Fragen fehlerfrei bestehst, werden Zertifikat-ID, Ausstellungsdatum und
+            dein einmalig festlegbarer Anzeigename privat in deinen eigenen
+            Supabase-Auth-Metadaten (sowie lokal im Browser) gespeichert, damit
+            ausschließlich du dein Zertifikat jederzeit wieder aufrufen kannst. Es
+            existiert keine öffentliche Teilnehmer- oder Ehrentafel-Datenbank. Nach
+            endgültiger Namensfestlegung kann eine Supabase Edge Function
+            (<code>sign-certificate</code>) die Zertifikatsangaben asymmetrisch
+            (ECDSA P-256) signieren; beim Öffnen eines geteilten Links prüft{" "}
+            <code>zertifikat.html</code> diese Signatur lokal über die Web Crypto API
+            des Browsers gegen den öffentlichen Schlüssel. Links ohne gültige Signatur
+            werden ausdrücklich nur als ungeprüfte Vorschau gekennzeichnet. Du kannst
+            das gespeicherte Zertifikat jederzeit einzeln im Zertifikatsdialog löschen;
+            beim Löschen deines BAYRS-Kontos wird es ebenfalls entfernt.
           </p>
           <p>
             Die optionalen LinkedIn-Buttons und „Link kopieren“ sind reine
@@ -638,11 +655,16 @@ function PrivacyPage() {
 
           <h2>Weitere Funktionen und Sicherheitsgrenzen</h2>
           <p>
-            Der Tracker ist noch nicht eingerichtet und speichert derzeit keine
-            Gesundheitsdaten. Clientseitige Verschlüsselung und Datenbank-
-            Zugriffsregeln für Tracker-Inhalte sind noch nicht implementiert. Deshalb
-            werden keine verschlüsselten oder anonymen Tracker-Daten behauptet und es
-            dürfen derzeit keine solchen Daten eingegeben oder verarbeitet werden.
+            Zur technischen Härtung setzt diese Website unter anderem eine strenge
+            Content-Security-Policy (CSP), Referrer-Richtlinien, OAuth mit PKCE und
+            – sofern konfiguriert – asymmetrisch signierte Zertifikate ein. Dennoch
+            lässt sich bei keiner Webanwendung absolute Fehlerfreiheit oder
+            Unangreifbarkeit zusichern. Der Tracker ist noch nicht eingerichtet und
+            speichert derzeit keine Gesundheitsdaten. Clientseitige Verschlüsselung
+            und Datenbank-Zugriffsregeln für Tracker-Inhalte sind noch nicht
+            implementiert. Deshalb werden keine verschlüsselten oder anonymen
+            Tracker-Daten behauptet und es dürfen derzeit keine solchen Daten
+            eingegeben oder verarbeitet werden.
           </p>
 
           <h2>Kontakt per E-Mail</h2>

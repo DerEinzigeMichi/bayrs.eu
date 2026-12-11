@@ -32,6 +32,7 @@ jobs:
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
           VITE_GOOGLE_AUTH_ENABLED: ${{ vars.VITE_GOOGLE_AUTH_ENABLED }}
           VITE_GITHUB_AUTH_ENABLED: ${{ vars.VITE_GITHUB_AUTH_ENABLED }}
+          VITE_CERT_VERIFY_PUBLIC_KEY_JWK: ${{ vars.VITE_CERT_VERIFY_PUBLIC_KEY_JWK }}
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
       - name: Upload Pages artifact

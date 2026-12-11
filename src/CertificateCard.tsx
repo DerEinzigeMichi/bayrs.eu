@@ -43,6 +43,12 @@ export function CertificateCard({ certificate, interactive = true, titleId }: Ce
 
   const displayName = certificate.recipientName.trim() || "BAYRS-Mitglied";
   const formattedDate = formatCertificateDate(certificate.issuedAt);
+  const isVerified = certificate.verified === true;
+  const statusLabel = isVerified
+    ? "Offizielles Meister-Zertifikat"
+    : certificate.edition === "Muster-Ansicht"
+      ? "Muster-Vorschau"
+      : "Ungeprüfte Link-Ansicht";
   const kickerText = certificate.edition
     ? `${certificate.edition} · Allgemeinwissen-Meister`
     : "Allgemeinwissen-Meister · 100 % Fehlerfrei";
@@ -80,9 +86,9 @@ export function CertificateCard({ certificate, interactive = true, titleId }: Ce
             </span>
             <span className="bayrs-cert-subbrand">EXCELLENCE AWARD</span>
           </div>
-          <span className="bayrs-cert-status">
+          <span className={`bayrs-cert-status${isVerified ? "" : " is-unverified"}`}>
             <span className="bayrs-cert-status-dot" aria-hidden="true" />
-            <span>Offizielles Meister-Zertifikat</span>
+            <span>{statusLabel}</span>
           </span>
         </header>
 
@@ -130,28 +136,39 @@ export function CertificateCard({ certificate, interactive = true, titleId }: Ce
             </div>
           </div>
 
-          <div className="bayrs-cert-seal" aria-label="Offiziell verifiziert von bayrs.eu">
-            <svg aria-hidden="true" viewBox="0 0 88 88" width="76" height="76" fill="none">
-              <defs>
-                <linearGradient id="bayrsSealGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#67e8f9" />
-                  <stop offset="55%" stopColor="#38bdf8" />
-                  <stop offset="100%" stopColor="#34d399" />
-                </linearGradient>
-              </defs>
-              <circle cx="44" cy="44" r="41" stroke="url(#bayrsSealGrad)" strokeWidth="1.5" strokeDasharray="3 3" opacity="0.7" />
-              <circle cx="44" cy="44" r="34" fill="rgba(6, 182, 212, 0.12)" stroke="url(#bayrsSealGrad)" strokeWidth="1.8" />
-              <circle cx="44" cy="44" r="25" fill="rgba(52, 211, 153, 0.14)" stroke="rgba(52, 211, 153, 0.55)" strokeWidth="1.2" />
-              <path
-                d="M34 44.5l6.8 6.8 13.7-14.2"
-                stroke="#34d399"
-                strokeWidth="3.4"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
+          <div
+            className={`bayrs-cert-seal${isVerified ? "" : " is-unverified"}`}
+            aria-label={isVerified ? "Offiziell verifiziert von bayrs.eu" : "Nicht kryptografisch signierte Vorschau"}
+          >
+            {isVerified ? (
+              <svg aria-hidden="true" viewBox="0 0 88 88" width="76" height="76" fill="none">
+                <defs>
+                  <linearGradient id="bayrsSealGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stopColor="#67e8f9" />
+                    <stop offset="55%" stopColor="#38bdf8" />
+                    <stop offset="100%" stopColor="#34d399" />
+                  </linearGradient>
+                </defs>
+                <circle cx="44" cy="44" r="41" stroke="url(#bayrsSealGrad)" strokeWidth="1.5" strokeDasharray="3 3" opacity="0.7" />
+                <circle cx="44" cy="44" r="34" fill="rgba(6, 182, 212, 0.12)" stroke="url(#bayrsSealGrad)" strokeWidth="1.8" />
+                <circle cx="44" cy="44" r="25" fill="rgba(52, 211, 153, 0.14)" stroke="rgba(52, 211, 153, 0.55)" strokeWidth="1.2" />
+                <path
+                  d="M34 44.5l6.8 6.8 13.7-14.2"
+                  stroke="#34d399"
+                  strokeWidth="3.4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            ) : (
+              <svg aria-hidden="true" viewBox="0 0 88 88" width="76" height="76" fill="none">
+                <circle cx="44" cy="44" r="41" stroke="rgba(159, 182, 212, 0.45)" strokeWidth="1.5" strokeDasharray="3 3" />
+                <circle cx="44" cy="44" r="34" fill="rgba(15, 23, 42, 0.35)" stroke="rgba(159, 182, 212, 0.55)" strokeWidth="1.8" />
+                <circle cx="44" cy="44" r="10" stroke="#9fb6d4" strokeWidth="2.4" />
+              </svg>
+            )}
             <div className="bayrs-cert-seal-text">
-              <strong>VERIFIZIERT</strong>
+              <strong>{isVerified ? "VERIFIZIERT" : "VORSCHAU"}</strong>
               <span>bayrs.eu</span>
             </div>
           </div>

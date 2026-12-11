@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests"
+    />
+    <meta name="theme-color" content="#071024" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png" />
+    <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <title>404 — Seite nicht gefunden | BAYRS</title>
+    <style>
+      * { box-sizing: border-box; }
+      html, body {
+        margin: 0;
+        min-height: 100%;
+        background:
+          radial-gradient(circle at 82% 18%, rgba(6, 182, 212, 0.28), transparent 44%),
+          radial-gradient(circle at 18% 82%, rgba(59, 130, 246, 0.26), transparent 44%),
+          linear-gradient(145deg, #071024 0%, #0b1936 56%, #0d2247 100%);
+        color: #f8fafc;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      body {
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        min-height: 100vh;
+      }
+      a { color: inherit; text-decoration: none; }
+      a:focus-visible { outline: 2px solid #22d3ee; outline-offset: 3px; }
+      header {
+        padding: 20px 32px;
+        border-bottom: 1px solid rgba(56, 189, 248, 0.16);
+        background: rgba(7, 16, 36, 0.78);
+        backdrop-filter: blur(18px);
+      }
+      .header-inner {
+        max-width: 1136px;
+        margin: 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .wordmark {
+        font: 800 26px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        letter-spacing: -2.2px;
+      }
+      .wordmark span { color: #22d3ee; }
+      main {
+        display: grid;
+        place-items: center;
+        padding: 48px 20px;
+      }
+      .card {
+        width: min(640px, 100%);
+        padding: clamp(28px, 5vw, 48px);
+        border: 1px solid rgba(56, 189, 248, 0.28);
+        border-radius: 26px;
+        background: rgba(9, 21, 46, 0.78);
+        box-shadow: 0 28px 72px rgba(4, 12, 30, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      }
+      .kicker {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 12px;
+        border: 1px solid rgba(103, 232, 249, 0.3);
+        border-radius: 999px;
+        background: rgba(13, 34, 71, 0.68);
+        color: #bae6fd;
+        font: 600 11px/1.4 "SFMono-Regular", Consolas, monospace;
+        letter-spacing: .1em;
+      }
+      .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #22d3ee;
+        box-shadow: 0 0 0 4px rgba(34, 211, 238, 0.22);
+      }
+      h1 {
+        margin: 22px 0 14px;
+        font-size: clamp(38px, 8vw, 62px);
+        line-height: 1.04;
+        letter-spacing: -.05em;
+      }
+      h1 span {
+        background: linear-gradient(95deg, #67e8f9, #38bdf8, #34d399);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+      p {
+        margin: 0 0 28px;
+        color: #a8bfd9;
+        font-size: 16px;
+        line-height: 1.7;
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .btn-primary, .btn-secondary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 46px;
+        padding: 0 20px;
+        border-radius: 999px;
+        font-size: 14px;
+        font-weight: 650;
+        transition: transform .18s ease, border-color .18s ease;
+      }
+      .btn-primary {
+        background: linear-gradient(135deg, #22d3ee, #3b82f6);
+        color: #041020;
+        box-shadow: 0 10px 24px rgba(6, 182, 212, 0.28);
+      }
+      .btn-secondary {
+        border: 1px solid rgba(56, 189, 248, 0.3);
+        background: rgba(13, 31, 66, 0.72);
+        color: #f8fafc;
+      }
+      .btn-primary:hover, .btn-secondary:hover { transform: translateY(-1px); }
+      footer {
+        padding: 20px 32px;
+        border-top: 1px solid rgba(56, 189, 248, 0.16);
+        background: #050b18;
+        color: #9fb6d4;
+        font: 11px "SFMono-Regular", Consolas, monospace;
+        text-align: center;
+      }
+      @media (max-width: 480px) {
+        header, footer { padding: 18px 16px; }
+        .actions { flex-direction: column; }
+        .btn-primary, .btn-secondary { width: 100%; }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="header-inner">
+        <a class="wordmark" href="/">bayrs<span>.</span></a>
+        <a class="btn-secondary" href="/">Zur Startseite</a>
+      </div>
+    </header>
+    <main>
+      <section class="card" aria-labelledby="error-title">
+        <span class="kicker"><span class="dot" aria-hidden="true"></span>FEHLER 404 · NICHT GEFUNDEN</span>
+        <h1 id="error-title">Diese Seite gibt es <span>nicht.</span></h1>
+        <p>
+          Der aufgerufene Link existiert nicht oder wurde verschoben. Über die folgenden Bereiche
+          gelangst du direkt zurück ins BAYRS-Portfolio.
+        </p>
+        <div class="actions">
+          <a class="btn-primary" href="/">Zur Startseite ↗</a>
+          <a class="btn-secondary" href="/about.html">Über mich</a>
+          <a class="btn-secondary" href="/contact.html">Kontakt</a>
+          <a class="btn-secondary" href="/konto.html">Konto &amp; Quiz</a>
+        </div>
+      </section>
+    </main>
+    <footer>BAYRS · MICHAEL BAYR · NÄHE WIEN, ÖSTERREICH</footer>
+  </body>
+</html>

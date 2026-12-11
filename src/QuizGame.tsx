@@ -11,8 +11,10 @@ import {
   loadStoredCertificate,
   persistCertificate,
   removeStoredCertificate,
+  requestCertificateSignature,
   type BayrsCertificate,
 } from "./certificates";
+import { getQuestionExplanation } from "./quizExplanations";
 import { questionBank, type QuizDifficulty, type QuizQuestion } from "./quizQuestions";
 
 type QuizDifficultySelection = QuizDifficulty | "mixed";
@@ -148,6 +150,7 @@ export default function QuizGame({ user }: { user: User }) {
   });
   const toastTimerRef = useRef<number | null>(null);
   const confettiTimerRef = useRef<number | null>(null);
+  const modalCloseRef = useRef<HTMLButtonElement | null>(null);
 
   const showToast = useCallback((message: string) => {
     setToastMessage(message);
@@ -175,6 +178,12 @@ export default function QuizGame({ user }: { user: User }) {
   }, []);
 
   useEffect(() => {
+    if (activeModal !== "none") {
+      modalCloseRef.current?.focus();
+    }
+  }, [activeModal]);
+
+  useEffect(() => {
     const stored = loadStoredCertificate(user);
     setSavedCertificate(stored);
     if (stored?.recipientName) {
@@ -184,6 +193,12 @@ export default function QuizGame({ user }: { user: User }) {
       if (defaultName) setCertificateName(defaultName);
     }
   }, [user]);
+
+  useEffect(() => {
+    if (activeModal !== "none") {
+      modalCloseRef.current?.focus();
+    }
+  }, [activeModal]);
 
   useEffect(() => {
     return () => {
@@ -378,12 +393,27 @@ export default function QuizGame({ user }: { user: User }) {
     setSavingCertName(true);
     setSavedCertificate(updated);
     setCertificateName(cleanedName);
-    const { syncedToCloud } = await persistCertificate(user, updated);
+    const firstPersist = await persistCertificate(user, updated);
+    let finalCert = updated;
+    let finalSynced = firstPersist.syncedToCloud;
+
+    if (firstPersist.syncedToCloud) {
+      const signature = await requestCertificateSignature();
+      if (signature) {
+        finalCert = { ...updated, signature };
+        setSavedCertificate(finalCert);
+        const signedPersist = await persistCertificate(user, finalCert);
+        finalSynced = signedPersist.syncedToCloud;
+      }
+    }
+
     setSavingCertName(false);
     showToast(
-      syncedToCloud
-        ? "Name endgültig auf deinem Zertifikat gespeichert."
-        : "Name endgültig lokal auf deinem Zertifikat gespeichert.",
+      finalCert.signature
+        ? "Name endgültig gespeichert und Zertifikat kryptografisch signiert."
+        : finalSynced
+          ? "Name endgültig auf deinem Zertifikat gespeichert."
+          : "Name endgültig lokal auf deinem Zertifikat gespeichert.",
     );
   }
 
@@ -405,6 +435,12 @@ export default function QuizGame({ user }: { user: User }) {
         : "Zertifikat wurde lokal entfernt.",
     );
   }
+
+  useEffect(() => {
+    if (activeModal !== "none") {
+      modalCloseRef.current?.focus();
+    }
+  }, [activeModal]);
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -689,17 +725,26 @@ export default function QuizGame({ user }: { user: User }) {
 
             {game.status === "answered" && game.lastAnswerCorrect && (
               <p className="quiz-feedback is-correct" role="status">
-                Richtig! {game.questionIndex + 1 === activeCount ? "Letzte Stufe geschafft." : "Du steigst eine Stufe auf."}
+                <span>
+                  Richtig! {game.questionIndex + 1 === activeCount ? "Letzte Stufe geschafft." : "Du steigst eine Stufe auf."}
+                </span>
+                <span className="quiz-explanation">💡 {getQuestionExplanation(question)}</span>
               </p>
             )}
             {game.status === "answered" && !game.lastAnswerCorrect && (
               <p className="quiz-feedback is-incorrect" role="status">
-                Leider falsch. Die richtige Antwort ist: <strong>{question.answers[question.correctAnswer]}</strong>
+                <span>
+                  Leider falsch. Die richtige Antwort ist: <strong>{question.answers[question.correctAnswer]}</strong>
+                </span>
+                <span className="quiz-explanation">💡 {getQuestionExplanation(question)}</span>
               </p>
             )}
             {game.status === "lost" && (
               <p className="quiz-feedback is-incorrect" role="status">
-                Das war leider nicht richtig. Die richtige Antwort ist: <strong>{question.answers[question.correctAnswer]}</strong>
+                <span>
+                  Das war leider nicht richtig. Die richtige Antwort ist: <strong>{question.answers[question.correctAnswer]}</strong>
+                </span>
+                <span className="quiz-explanation">💡 {getQuestionExplanation(question)}</span>
               </p>
             )}
 
@@ -759,6 +804,7 @@ export default function QuizGame({ user }: { user: User }) {
             aria-labelledby="quiz-modal-title"
           >
             <button
+              ref={modalCloseRef}
               aria-label="Fenster schließen"
               className="quiz-modal-close"
               onClick={() => setActiveModal("none")}

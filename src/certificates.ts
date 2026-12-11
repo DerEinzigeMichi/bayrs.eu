@@ -11,18 +11,34 @@ export interface BayrsCertificate {
   difficulty: "hard";
   edition?: string;
   nameLocked?: boolean;
+  signature?: string;
   verified: boolean;
 }
 
 const STORAGE_PREFIX = "bayrs-certificate-";
+const CERT_VERIFY_PUBLIC_KEY_JWK = import.meta.env.VITE_CERT_VERIFY_PUBLIC_KEY_JWK;
+
+export function hasControlCharacters(value: string): boolean {
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i);
+    if (code < 32 || code === 127) return true;
+  }
+  return false;
+}
+
+export function isValidCertificateSignatureFormat(value: unknown): value is string {
+  return typeof value === "string" && /^[A-Za-z0-9_-]{60,200}$/.test(value);
+}
 
 export function isValidCertificate(value: unknown): value is BayrsCertificate {
   if (typeof value !== "object" || value === null) return false;
   const record = value as Record<string, unknown>;
   return (
     typeof record.id === "string" &&
-    record.id.trim().length > 0 &&
+    /^[A-Za-z0-9-]{4,40}$/.test(record.id.trim()) &&
     typeof record.recipientName === "string" &&
+    record.recipientName.trim().length <= 60 &&
+    !hasControlCharacters(record.recipientName) &&
     typeof record.issuedAt === "string" &&
     /^\d{4}-\d{2}-\d{2}$/.test(record.issuedAt) &&
     record.score === 100 &&
@@ -30,6 +46,7 @@ export function isValidCertificate(value: unknown): value is BayrsCertificate {
     record.difficulty === "hard" &&
     (record.edition === undefined || typeof record.edition === "string") &&
     (record.nameLocked === undefined || typeof record.nameLocked === "boolean") &&
+    (record.signature === undefined || isValidCertificateSignatureFormat(record.signature)) &&
     typeof record.verified === "boolean"
   );
 }
@@ -147,12 +164,90 @@ export function formatCertificateDate(isoDate: string): string {
   }).format(date);
 }
 
+export function canonicalCertificatePayload(cert: Pick<BayrsCertificate, "id" | "recipientName" | "issuedAt">): string {
+  return [
+    "bayrs-cert-v1",
+    cert.id.trim(),
+    cert.recipientName.trim(),
+    cert.issuedAt.trim(),
+    "100",
+    "100",
+    "hard",
+  ].join("|");
+}
+
+function fromBase64Url(value: string): Uint8Array | null {
+  try {
+    const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+    const padded = normalized + "=".repeat((4 - (normalized.length % 4)) % 4);
+    const binary = atob(padded);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i += 1) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return bytes;
+  } catch {
+    return null;
+  }
+}
+
+export async function requestCertificateSignature(): Promise<string | null> {
+  if (!supabase) return null;
+  try {
+    const { data, error } = await supabase.functions.invoke("sign-certificate", {
+      body: {},
+    });
+    if (error || typeof data !== "object" || data === null) return null;
+    const signature = (data as Record<string, unknown>).signature;
+    return isValidCertificateSignatureFormat(signature) ? signature : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function verifyCertificateSignature(
+  cert: Pick<BayrsCertificate, "id" | "recipientName" | "issuedAt" | "signature">,
+): Promise<boolean> {
+  if (!CERT_VERIFY_PUBLIC_KEY_JWK || !isValidCertificateSignatureFormat(cert.signature)) {
+    return false;
+  }
+  if (typeof crypto === "undefined" || !crypto.subtle) {
+    return false;
+  }
+  const signatureBytes = fromBase64Url(cert.signature);
+  if (!signatureBytes) return false;
+
+  try {
+    const publicKeyJwk = JSON.parse(CERT_VERIFY_PUBLIC_KEY_JWK) as JsonWebKey;
+    const publicKey = await crypto.subtle.importKey(
+      "jwk",
+      publicKeyJwk,
+      { name: "ECDSA", namedCurve: "P-256" },
+      false,
+      ["verify"],
+    );
+    const payloadBytes = new TextEncoder().encode(canonicalCertificatePayload(cert));
+    const sigBuffer = new Uint8Array(signatureBytes).buffer;
+    return await crypto.subtle.verify(
+      { name: "ECDSA", hash: "SHA-256" },
+      publicKey,
+      sigBuffer,
+      payloadBytes,
+    );
+  } catch {
+    return false;
+  }
+}
+
 export function buildCertificateVerifyUrl(cert: BayrsCertificate): string {
   const params = new URLSearchParams({
     id: cert.id,
     name: cert.recipientName.trim() || "BAYRS-Mitglied",
     date: cert.issuedAt,
   });
+  if (isValidCertificateSignatureFormat(cert.signature)) {
+    params.set("sig", cert.signature);
+  }
   return `https://bayrs.eu/zertifikat.html?${params.toString()}`;
 }
 

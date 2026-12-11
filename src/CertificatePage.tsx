@@ -1,6 +1,12 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { CertificateActions, CertificateCard } from "./CertificateCard";
-import { formatCertificateDate, type BayrsCertificate } from "./certificates";
+import {
+  formatCertificateDate,
+  hasControlCharacters,
+  isValidCertificateSignatureFormat,
+  verifyCertificateSignature,
+  type BayrsCertificate,
+} from "./certificates";
 
 const samplePreviewCertificate: BayrsCertificate = {
   id: "BAYRS-MUSTER-0000",
@@ -10,7 +16,7 @@ const samplePreviewCertificate: BayrsCertificate = {
   totalQuestions: 100,
   difficulty: "hard",
   edition: "Muster-Ansicht",
-  verified: true,
+  verified: false,
 };
 
 function resolveSharedCertificateFromUrl(): BayrsCertificate | null {
@@ -18,25 +24,50 @@ function resolveSharedCertificateFromUrl(): BayrsCertificate | null {
   const id = params.get("id")?.trim() ?? "";
   const name = params.get("name")?.trim() ?? "";
   const date = params.get("date")?.trim() ?? "";
+  const rawSig = params.get("sig")?.trim() ?? "";
 
-  if (!id || !name || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+  if (
+    !/^[A-Za-z0-9-]{4,40}$/.test(id) ||
+    name.length < 1 ||
+    name.length > 60 ||
+    hasControlCharacters(name) ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(date)
+  ) {
     return null;
   }
 
   return {
-    id: id.slice(0, 40),
-    recipientName: name.slice(0, 60),
+    id,
+    recipientName: name,
     issuedAt: date,
     score: 100,
     totalQuestions: 100,
     difficulty: "hard",
-    verified: true,
+    signature: isValidCertificateSignatureFormat(rawSig) ? rawSig : undefined,
+    verified: false,
   };
 }
 
 export default function CertificatePage() {
   const sharedCertificate = useMemo(() => resolveSharedCertificateFromUrl(), []);
+  const [signatureVerified, setSignatureVerified] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    setSignatureVerified(false);
+    if (!sharedCertificate || !sharedCertificate.signature) {
+      return () => {
+        active = false;
+      };
+    }
+    void verifyCertificateSignature(sharedCertificate).then((valid) => {
+      if (active) setSignatureVerified(valid);
+    });
+    return () => {
+      active = false;
+    };
+  }, [sharedCertificate]);
 
   function showToast(message: string) {
     setToastMessage(message);
@@ -45,7 +76,9 @@ export default function CertificatePage() {
     }, 2800);
   }
 
-  const displayedCertificate = sharedCertificate ?? samplePreviewCertificate;
+  const displayedCertificate: BayrsCertificate = sharedCertificate
+    ? { ...sharedCertificate, verified: signatureVerified }
+    : samplePreviewCertificate;
 
   return (
     <div className="inner-page">
@@ -57,7 +90,8 @@ export default function CertificatePage() {
           </h1>
           <p>
             Wer im BAYRS-Quiz alle 100 schweren Fragen fehlerfrei besteht, erhält ein persönliches
-            Zertifikat im eigenen Konto — inklusive LinkedIn-Verlinkung sowie PNG- und PDF-Export.
+            Zertifikat im eigenen Konto — inklusive kryptografischer Signaturprüfung,
+            LinkedIn-Verlinkung sowie PNG- und PDF-Export.
           </p>
         </div>
 
@@ -69,17 +103,32 @@ export default function CertificatePage() {
 
         <div className="cert-showcase">
           {sharedCertificate ? (
-            <div className="cert-verify-banner" role="status">
-              <span className="cert-verify-dot" aria-hidden="true" />
-              <div>
-                <strong>Geteiltes BAYRS-Zertifikat (ID {sharedCertificate.id})</strong>
-                <span>
-                  Ausgestellt für {sharedCertificate.recipientName} am{" "}
-                  {formatCertificateDate(sharedCertificate.issuedAt)} · Diese Ansicht wird
-                  ausschließlich lokal im Browser aus dem geteilten Link erzeugt.
-                </span>
+            signatureVerified ? (
+              <div className="cert-verify-banner" role="status">
+                <span className="cert-verify-dot" aria-hidden="true" />
+                <div>
+                  <strong>Kryptografisch verifiziertes BAYRS-Zertifikat (ID {sharedCertificate.id})</strong>
+                  <span>
+                    Ausgestellt für {sharedCertificate.recipientName} am{" "}
+                    {formatCertificateDate(sharedCertificate.issuedAt)} · Die digitale Signatur wurde
+                    lokal im Browser erfolgreich gegen den öffentlichen BAYRS-Schlüssel geprüft.
+                  </span>
+                </div>
               </div>
-            </div>
+            ) : (
+              <div className="cert-verify-banner is-unverified" role="status">
+                <span className="cert-verify-dot" aria-hidden="true" />
+                <div>
+                  <strong>Ungeprüfte Link-Ansicht (ID {sharedCertificate.id})</strong>
+                  <span>
+                    Angezeigt für {sharedCertificate.recipientName} am{" "}
+                    {formatCertificateDate(sharedCertificate.issuedAt)} · Dieser Link enthält keine
+                    gültige kryptografische Signatur und gilt daher nur als lokale Vorschau, nicht
+                    als verifizierter Leistungsnachweis.
+                  </span>
+                </div>
+              </div>
+            )
           ) : (
             <div className="cert-verify-banner is-sample" role="status">
               <span className="cert-verify-dot" aria-hidden="true" />
@@ -96,7 +145,7 @@ export default function CertificatePage() {
           <CertificateCard certificate={displayedCertificate} interactive />
           {sharedCertificate && (
             <CertificateActions
-              certificate={sharedCertificate}
+              certificate={displayedCertificate}
               mode="public"
               onToast={showToast}
             />
