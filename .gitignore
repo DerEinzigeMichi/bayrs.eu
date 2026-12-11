@@ -4,3 +4,4 @@ dist/
 *.tsbuildinfo
 supabase/functions/.env
 supabase/.temp/
+BAYRS_HANDOFF_*.md
