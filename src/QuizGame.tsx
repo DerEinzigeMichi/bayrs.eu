@@ -3,8 +3,6 @@ import type { User } from "@supabase/supabase-js";
 import { CertificateActions, CertificateCard } from "./CertificateCard";
 import Confetti from "./Confetti";
 import {
-  buildLinkedInAddToProfileUrl,
-  formatCertificateDate,
   generateCertificateId,
   getDefaultUserDisplayName,
   getTodayIsoDate,
@@ -512,14 +510,27 @@ export default function QuizGame({ user }: { user: User }) {
       <header className="quiz-heading">
         <div className="quiz-heading-top">
           <span className="quiz-kicker">MITGLIEDER-QUIZ</span>
-          <button
-            aria-label="Regeln und Tastenkürzel anzeigen"
-            className="quiz-help-button"
-            onClick={() => setActiveModal("help")}
-            type="button"
-          >
-            ? Regeln &amp; Tipps
-          </button>
+          <div className="quiz-heading-actions">
+            {savedCertificate && (
+              <button
+                aria-label={`Gespeichertes BAYRS-Zertifikat (${savedCertificate.id}) öffnen`}
+                className="quiz-cert-chip"
+                onClick={() => setActiveModal("certificate")}
+                type="button"
+              >
+                <span aria-hidden="true">🏆</span>
+                <span>Zertifikat</span>
+              </button>
+            )}
+            <button
+              aria-label="Regeln und Tastenkürzel anzeigen"
+              className="quiz-help-button"
+              onClick={() => setActiveModal("help")}
+              type="button"
+            >
+              ? Regeln &amp; Tipps
+            </button>
+          </div>
         </div>
         <h2 id="quiz-title">Das BAYRS-Quiz</h2>
         <p>Allgemeinwissen aus Geografie, Kultur, Wissenschaft und IT — {allQuestions.length} Fragen im Zufalls-Pool.</p>
@@ -528,46 +539,6 @@ export default function QuizGame({ user }: { user: User }) {
       {toastMessage && (
         <div className="quiz-toast" role="status" aria-live="polite">
           {toastMessage}
-        </div>
-      )}
-
-      {savedCertificate && (
-        <div className="cert-banner" role="region" aria-label="Dein gespeichertes BAYRS-Zertifikat">
-          <div className="cert-banner-copy">
-            <div className="cert-banner-badges">
-              <span className="cert-banner-tag">✦ ZERTIFIKAT FREIGESCHALTET</span>
-              {savedCertificate.edition && (
-                <span className="cert-banner-edition">{savedCertificate.edition}</span>
-              )}
-            </div>
-            <h3>
-              Dein BAYRS-Meister-Zertifikat ({savedCertificate.id})
-            </h3>
-            <p>
-              Ausgestellt für <strong>{savedCertificate.recipientName}</strong> am{" "}
-              {formatCertificateDate(savedCertificate.issuedAt)} · 100 / 100 Schwer. Jederzeit wieder aufrufbar.
-            </p>
-          </div>
-          <div className="cert-banner-actions">
-            <button
-              className="quiz-next cert-banner-open"
-              onClick={() => setActiveModal("certificate")}
-              type="button"
-            >
-              Zertifikat öffnen
-            </button>
-            <a
-              className="cert-action-btn cert-linkedin-btn"
-              href={buildLinkedInAddToProfileUrl(savedCertificate)}
-              rel="noopener noreferrer"
-              target="_blank"
-            >
-              <svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="currentColor">
-                <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z" />
-              </svg>
-              <span>LinkedIn</span>
-            </a>
-          </div>
         </div>
       )}
 

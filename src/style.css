@@ -723,9 +723,9 @@ button { font: inherit; }
 .account-signout-compact:disabled { opacity: .6; cursor: wait; }
 .account-signout-compact span { color: #22d3ee; }
 .account-manage-details {
-  border: 1px solid rgba(56, 189, 248, 0.2);
+  border: 1px solid rgba(251, 113, 133, 0.36);
   border-radius: 18px;
-  background: rgba(9, 21, 46, 0.56);
+  background: rgba(251, 113, 133, 0.08);
   overflow: hidden;
 }
 .account-manage-details summary {
@@ -734,15 +734,15 @@ button { font: inherit; }
   align-items: center;
   justify-content: space-between;
   padding: 15px 20px;
-  color: #a8bfd9;
+  color: #fecdd3;
   font: 600 13px var(--display);
   cursor: pointer;
   transition: color .18s ease, background-color .18s ease;
 }
 .account-manage-details summary::-webkit-details-marker { display: none; }
-.account-manage-details summary::after { content: "▾"; color: #67e8f9; font-size: 13px; transition: transform .18s ease; }
+.account-manage-details summary::after { content: "▾"; color: #fda4af; font-size: 13px; transition: transform .18s ease; }
 .account-manage-details[open] summary::after { transform: rotate(180deg); }
-.account-manage-details summary:hover { color: #f8fafc; background: rgba(13, 31, 66, 0.55); }
+.account-manage-details summary:hover { color: #fff1f2; background: rgba(251, 113, 133, 0.14); }
 .account-manage-details .account-danger-zone { border: 0; border-top: 1px solid rgba(251, 113, 133, 0.26); border-radius: 0; }
 .account-member-badge span { color: #34d399; }
 
@@ -761,6 +761,21 @@ button { font: inherit; }
 }
 .quiz-heading { display: grid; gap: 8px; }
 .quiz-heading-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.quiz-heading-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.quiz-cert-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 13px;
+  border: 1px solid rgba(52, 211, 153, 0.45);
+  border-radius: 999px;
+  background: rgba(52, 211, 153, 0.14);
+  color: #d1fae5;
+  font: 650 11px var(--display);
+  cursor: pointer;
+  transition: border-color .18s ease, background-color .18s ease, transform .18s ease;
+}
+.quiz-cert-chip:hover { transform: translateY(-1px); border-color: rgba(52, 211, 153, 0.78); background: rgba(52, 211, 153, 0.24); }
 .quiz-help-button {
   padding: 6px 13px;
   border: 1px solid rgba(103, 232, 249, 0.28);
