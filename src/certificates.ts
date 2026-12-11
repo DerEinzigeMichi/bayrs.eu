@@ -217,37 +217,43 @@ function renderCertificateCanvas(cert: BayrsCertificate): HTMLCanvasElement {
   const monoStack = '"SFMono-Regular", Consolas, "Liberation Mono", monospace';
   const padX = 160;
 
-  // Obsidian-graphite background (full-bleed A4 landscape)
+  // Deep Ocean Pulse (1A) background (full-bleed A4 landscape)
   const bg = ctx.createLinearGradient(0, 0, width, height);
-  bg.addColorStop(0, "#0b0e14");
-  bg.addColorStop(0.55, "#111622");
-  bg.addColorStop(1, "#161d2c");
+  bg.addColorStop(0, "#071229");
+  bg.addColorStop(1, "#0d1f42");
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, width, height);
 
-  // Subtle top-right accent ambient glow
-  const blueGlow = ctx.createRadialGradient(width * 0.85, height * 0.14, 20, width * 0.85, height * 0.14, 820);
-  blueGlow.addColorStop(0, "rgba(41, 151, 255, 0.14)");
-  blueGlow.addColorStop(1, "rgba(41, 151, 255, 0)");
-  ctx.fillStyle = blueGlow;
+  // Top-right Glacier Cyan ambient glow
+  const cyanGlow = ctx.createRadialGradient(width * 0.88, height * 0.12, 20, width * 0.88, height * 0.12, 860);
+  cyanGlow.addColorStop(0, "rgba(6, 182, 212, 0.28)");
+  cyanGlow.addColorStop(1, "rgba(6, 182, 212, 0)");
+  ctx.fillStyle = cyanGlow;
   ctx.fillRect(0, 0, width, height);
 
-  // Crisp single hairline border
+  // Bottom-left Emerald Mint ambient glow
+  const mintGlow = ctx.createRadialGradient(width * 0.12, height * 0.88, 20, width * 0.12, height * 0.88, 760);
+  mintGlow.addColorStop(0, "rgba(52, 211, 153, 0.2)");
+  mintGlow.addColorStop(1, "rgba(52, 211, 153, 0)");
+  ctx.fillStyle = mintGlow;
+  ctx.fillRect(0, 0, width, height);
+
+  // Crisp single cyan-tinted hairline border
   ctx.save();
   drawRoundedRect(ctx, 64, 64, width - 128, height - 128, 40);
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.12)";
+  ctx.strokeStyle = "rgba(56, 189, 248, 0.42)";
   ctx.lineWidth = 2;
   ctx.stroke();
   ctx.restore();
 
   // Top bar: Wordmark (left) & Verified pill (right)
   ctx.textBaseline = "middle";
-  ctx.font = `750 64px ${fontStack}`;
-  ctx.fillStyle = "#f5f5f7";
+  ctx.font = `800 64px ${fontStack}`;
+  ctx.fillStyle = "#f8fafc";
   ctx.textAlign = "left";
   ctx.fillText("bayrs", padX, 195);
   const bayrsWidth = ctx.measureText("bayrs").width;
-  ctx.fillStyle = "#2997ff";
+  ctx.fillStyle = "#22d3ee";
   ctx.fillText(".", padX + bayrsWidth, 195);
 
   const pillText = "VERIFIZIERTES ZERTIFIKAT";
@@ -256,18 +262,21 @@ function renderCertificateCanvas(cert: BayrsCertificate): HTMLCanvasElement {
   const pillW = pillTextW + 96;
   const pillX = width - padX - pillW;
   drawRoundedRect(ctx, pillX, 165, pillW, 60, 30);
-  ctx.fillStyle = "rgba(255, 255, 255, 0.05)";
+  const pillGrad = ctx.createLinearGradient(pillX, 165, pillX + pillW, 225);
+  pillGrad.addColorStop(0, "rgba(6, 182, 212, 0.22)");
+  pillGrad.addColorStop(1, "rgba(52, 211, 153, 0.22)");
+  ctx.fillStyle = pillGrad;
   ctx.fill();
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.12)";
+  ctx.strokeStyle = "rgba(103, 232, 249, 0.42)";
   ctx.lineWidth = 1.5;
   ctx.stroke();
 
   ctx.beginPath();
   ctx.arc(pillX + 34, 195, 7, 0, Math.PI * 2);
-  ctx.fillStyle = "#30d158";
+  ctx.fillStyle = "#34d399";
   ctx.fill();
 
-  ctx.fillStyle = "#e5e7eb";
+  ctx.fillStyle = "#a5f3fc";
   ctx.textAlign = "left";
   ctx.fillText(pillText, pillX + 56, 196);
 
@@ -276,21 +285,25 @@ function renderCertificateCanvas(cert: BayrsCertificate): HTMLCanvasElement {
     ? `${cert.edition.toUpperCase()} · ALLGEMEINWISSEN-ZERTIFIKAT`
     : "ALLGEMEINWISSEN-ZERTIFIKAT";
   ctx.font = `600 24px ${monoStack}`;
-  ctx.fillStyle = "#8e99ad";
+  ctx.fillStyle = "#67e8f9";
   ctx.fillText(kickerText, padX, 445);
 
   const displayName = cert.recipientName.trim() || "BAYRS-Mitglied";
   let nameFontSize = 130;
-  ctx.font = `750 ${nameFontSize}px ${fontStack}`;
+  ctx.font = `800 ${nameFontSize}px ${fontStack}`;
   while (ctx.measureText(displayName).width > width - padX * 2 && nameFontSize > 56) {
     nameFontSize -= 4;
-    ctx.font = `750 ${nameFontSize}px ${fontStack}`;
+    ctx.font = `800 ${nameFontSize}px ${fontStack}`;
   }
-  ctx.fillStyle = "#f5f5f7";
+  const nameGrad = ctx.createLinearGradient(padX, 510, padX + 900, 620);
+  nameGrad.addColorStop(0, "#ffffff");
+  nameGrad.addColorStop(0.65, "#cffafe");
+  nameGrad.addColorStop(1, "#a7f3d0");
+  ctx.fillStyle = nameGrad;
   ctx.fillText(displayName, padX, 575);
 
   ctx.font = `450 40px ${fontStack}`;
-  ctx.fillStyle = "#a1aab8";
+  ctx.fillStyle = "#bae6fd";
   ctx.fillText(
     "Alle 100 schweren Fragen des BAYRS-Quiz fehlerfrei bestanden.",
     padX,
@@ -298,7 +311,7 @@ function renderCertificateCanvas(cert: BayrsCertificate): HTMLCanvasElement {
   );
 
   // Hairline divider above specs
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.10)";
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.moveTo(padX, 920);
@@ -309,26 +322,26 @@ function renderCertificateCanvas(cert: BayrsCertificate): HTMLCanvasElement {
   const specY = 1015;
   const colW = (width - padX * 2) / 4;
   const specs = [
-    { label: "ERGEBNIS", value: `${cert.score} / ${cert.totalQuestions}`, mono: false },
-    { label: "STUFE", value: "Schwer", mono: false },
-    { label: "DATUM", value: formatCertificateDate(cert.issuedAt), mono: false },
-    { label: "ID", value: cert.id, mono: true },
+    { label: "ERGEBNIS", value: `${cert.score} / ${cert.totalQuestions}`, color: "#f8fafc", mono: false },
+    { label: "STUFE", value: "Schwer", color: "#67e8f9", mono: false },
+    { label: "DATUM", value: formatCertificateDate(cert.issuedAt), color: "#f8fafc", mono: false },
+    { label: "ID", value: cert.id, color: "#6ee7b7", mono: true },
   ];
 
   specs.forEach((item, index) => {
     const cx = padX + index * colW;
     ctx.textAlign = "left";
-    ctx.font = `600 22px ${fontStack}`;
-    ctx.fillStyle = "#8e99ad";
+    ctx.font = `600 22px ${monoStack}`;
+    ctx.fillStyle = "#7dd3fc";
     ctx.fillText(item.label, cx, specY);
 
-    ctx.font = `650 38px ${item.mono ? monoStack : fontStack}`;
-    ctx.fillStyle = "#f5f5f7";
+    ctx.font = `700 38px ${item.mono ? monoStack : fontStack}`;
+    ctx.fillStyle = item.color;
     ctx.fillText(item.value, cx, specY + 62);
   });
 
   // Hairline divider above footer
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.10)";
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.moveTo(padX, 1275);
@@ -339,19 +352,19 @@ function renderCertificateCanvas(cert: BayrsCertificate): HTMLCanvasElement {
   const footerY = 1430;
   ctx.textAlign = "left";
   ctx.font = `650 34px ${fontStack}`;
-  ctx.fillStyle = "#f5f5f7";
+  ctx.fillStyle = "#f8fafc";
   ctx.fillText("Michael Bayr", padX, footerY - 12);
   ctx.font = `500 24px ${fontStack}`;
-  ctx.fillStyle = "#8e99ad";
+  ctx.fillStyle = "#9fb6d4";
   ctx.fillText("Gründer, bayrs.eu", padX, footerY + 32);
 
   // Right verified mark
   const markX = width - padX - 150;
   ctx.beginPath();
   ctx.arc(markX, footerY + 6, 24, 0, Math.PI * 2);
-  ctx.fillStyle = "rgba(48, 209, 88, 0.14)";
+  ctx.fillStyle = "rgba(52, 211, 153, 0.16)";
   ctx.fill();
-  ctx.strokeStyle = "#30d158";
+  ctx.strokeStyle = "#34d399";
   ctx.lineWidth = 3;
   ctx.stroke();
 
@@ -359,7 +372,7 @@ function renderCertificateCanvas(cert: BayrsCertificate): HTMLCanvasElement {
   ctx.moveTo(markX - 9, footerY + 7);
   ctx.lineTo(markX - 2, footerY + 14);
   ctx.lineTo(markX + 11, footerY - 1);
-  ctx.strokeStyle = "#30d158";
+  ctx.strokeStyle = "#34d399";
   ctx.lineWidth = 3.5;
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
@@ -367,7 +380,7 @@ function renderCertificateCanvas(cert: BayrsCertificate): HTMLCanvasElement {
 
   ctx.textAlign = "right";
   ctx.font = `600 28px ${fontStack}`;
-  ctx.fillStyle = "#e5e7eb";
+  ctx.fillStyle = "#d1fae5";
   ctx.fillText("bayrs.eu", width - padX, footerY + 8);
 
   return canvas;

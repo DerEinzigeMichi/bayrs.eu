@@ -12,7 +12,7 @@ interface Particle {
   aspect: number;
 }
 
-const COLORS = ["#a3c5ff", "#347ce6", "#ff9568", "#66c59c", "#f3d999", "#ffffff"];
+const COLORS = ["#22d3ee", "#3b82f6", "#34d399", "#38bdf8", "#a5f3fc", "#ffffff"];
 
 export default function Confetti({ active }: { active: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
