@@ -14,6 +14,7 @@ export default defineConfig({
         privacy: "datenschutz.html",
         terms: "nutzungsbedingungen.html",
         account: "konto.html",
+        certificate: "zertifikat.html",
       },
     },
   },

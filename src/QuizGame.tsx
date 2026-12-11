@@ -1,4 +1,18 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { User } from "@supabase/supabase-js";
+import { CertificateActions, CertificateCard } from "./CertificateCard";
+import Confetti from "./Confetti";
+import {
+  buildLinkedInAddToProfileUrl,
+  formatCertificateDate,
+  generateCertificateId,
+  getDefaultUserDisplayName,
+  getTodayIsoDate,
+  loadStoredCertificate,
+  persistCertificate,
+  removeStoredCertificate,
+  type BayrsCertificate,
+} from "./certificates";
 import { questionBank, type QuizDifficulty, type QuizQuestion } from "./quizQuestions";
 
 type QuizDifficultySelection = QuizDifficulty | "mixed";
@@ -14,6 +28,7 @@ interface QuizState {
   lastAnswerCorrect: boolean | null;
   stageResults: StageResult[];
   score: number;
+  streak: number;
   status: QuizStatus;
 }
 
@@ -101,11 +116,12 @@ function createEmptyQuiz(count: number): QuizState {
     lastAnswerCorrect: null,
     stageResults: Array.from({ length: count }, () => null),
     score: 0,
+    streak: 0,
     status: "ready",
   };
 }
 
-export default function QuizGame() {
+export default function QuizGame({ user }: { user: User }) {
   const [difficulty, setDifficulty] = useState<QuizDifficultySelection>("mixed");
   const [mode, setMode] = useState<QuizMode>("knockout");
   const [questionCount, setQuestionCount] = useState<number>(10);
@@ -114,7 +130,14 @@ export default function QuizGame() {
   const [bestScore, setBestScore] = useState(0);
   const [remainingInDeck, setRemainingInDeck] = useState(() => getPoolForSelection("mixed").length);
   const [activeModal, setActiveModal] = useState<ActiveModal>("none");
-  const [certificateName, setCertificateName] = useState("");
+  const [savedCertificate, setSavedCertificate] = useState<BayrsCertificate | null>(() => loadStoredCertificate(user));
+  const [certificateName, setCertificateName] = useState(() => {
+    const existing = loadStoredCertificate(user);
+    return existing?.recipientName || getDefaultUserDisplayName(user);
+  });
+  const [savingCertName, setSavingCertName] = useState(false);
+  const [deletingCert, setDeletingCert] = useState(false);
+  const [confettiActive, setConfettiActive] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const deckRef = useRef<Record<QuizDifficultySelection, QuizQuestion[]>>({
@@ -124,6 +147,7 @@ export default function QuizGame() {
     hard: [],
   });
   const toastTimerRef = useRef<number | null>(null);
+  const confettiTimerRef = useRef<number | null>(null);
 
   const showToast = useCallback((message: string) => {
     setToastMessage(message);
@@ -133,7 +157,39 @@ export default function QuizGame() {
     toastTimerRef.current = window.setTimeout(() => {
       setToastMessage(null);
       toastTimerRef.current = null;
-    }, 2600);
+    }, 3000);
+  }, []);
+
+  const triggerConfetti = useCallback(() => {
+    setConfettiActive(false);
+    window.requestAnimationFrame(() => {
+      setConfettiActive(true);
+    });
+    if (confettiTimerRef.current !== null) {
+      window.clearTimeout(confettiTimerRef.current);
+    }
+    confettiTimerRef.current = window.setTimeout(() => {
+      setConfettiActive(false);
+      confettiTimerRef.current = null;
+    }, 3500);
+  }, []);
+
+  useEffect(() => {
+    const stored = loadStoredCertificate(user);
+    setSavedCertificate(stored);
+    if (stored?.recipientName) {
+      setCertificateName(stored.recipientName);
+    } else {
+      const defaultName = getDefaultUserDisplayName(user);
+      if (defaultName) setCertificateName(defaultName);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
+      if (confettiTimerRef.current !== null) window.clearTimeout(confettiTimerRef.current);
+    };
   }, []);
 
   const question = game.questions[game.questionIndex];
@@ -149,6 +205,25 @@ export default function QuizGame() {
     activeCount === 100 &&
     game.status === "won" &&
     game.score === 100;
+
+  const displayCertificate: BayrsCertificate = useMemo(() => {
+    if (savedCertificate) {
+      return {
+        ...savedCertificate,
+        recipientName: certificateName.trim() || savedCertificate.recipientName || "BAYRS-Mitglied",
+      };
+    }
+    const today = getTodayIsoDate();
+    return {
+      id: generateCertificateId(user.id, today),
+      recipientName: certificateName.trim() || getDefaultUserDisplayName(user) || "BAYRS-Mitglied",
+      issuedAt: today,
+      score: 100,
+      totalQuestions: 100,
+      difficulty: "hard",
+      verified: true,
+    };
+  }, [certificateName, savedCertificate, user]);
 
   const drawQuizRound = useCallback((selection: QuizDifficultySelection, count: number): QuizQuestion[] => {
     let deck = deckRef.current[selection];
@@ -183,6 +258,7 @@ export default function QuizGame() {
       lastAnswerCorrect: null,
       stageResults: Array.from({ length: count }, () => null),
       score: 0,
+      streak: 0,
       status: "playing",
     });
   }
@@ -198,6 +274,7 @@ export default function QuizGame() {
 
       const isCorrect = answerIndex === currentQuestion.correctAnswer;
       const nextScore = current.score + (isCorrect ? 1 : 0);
+      const nextStreak = isCorrect ? current.streak + 1 : 0;
       const nextResults = [...current.stageResults];
       nextResults[current.questionIndex] = isCorrect ? "correct" : "incorrect";
 
@@ -216,21 +293,57 @@ export default function QuizGame() {
         lastAnswerCorrect: isCorrect,
         stageResults: nextResults,
         score: nextScore,
+        streak: nextStreak,
         status: nextStatus,
       };
     });
   }, [bestScore, mode]);
+
+  const awardMasterCertificate = useCallback(async () => {
+    const today = getTodayIsoDate();
+    const existing = savedCertificate;
+    const baseCert: BayrsCertificate = existing
+      ? {
+          ...existing,
+          recipientName: certificateName.trim() || existing.recipientName || "BAYRS-Mitglied",
+        }
+      : {
+          id: generateCertificateId(user.id, today),
+          recipientName: certificateName.trim() || getDefaultUserDisplayName(user) || "BAYRS-Mitglied",
+          issuedAt: today,
+          score: 100,
+          totalQuestions: 100,
+          difficulty: "hard",
+          verified: true,
+        };
+
+    setSavedCertificate(baseCert);
+    if (!certificateName.trim() && baseCert.recipientName !== "BAYRS-Mitglied") {
+      setCertificateName(baseCert.recipientName);
+    }
+    await persistCertificate(user, baseCert);
+  }, [certificateName, savedCertificate, user]);
 
   const continueQuiz = useCallback(() => {
     setGame((current) => {
       if (current.status !== "answered") return current;
       const nextIndex = current.questionIndex + 1;
       if (nextIndex === current.questions.length) {
+        const isPerfectWin = current.score === current.questions.length;
         const isHard100Perfect =
           difficulty === "hard" &&
           current.questions.length === 100 &&
-          current.score === 100;
-        setActiveModal(isHard100Perfect ? "certificate" : "result");
+          isPerfectWin;
+
+        if (isPerfectWin) {
+          triggerConfetti();
+        }
+        if (isHard100Perfect) {
+          void awardMasterCertificate();
+          setActiveModal("certificate");
+        } else {
+          setActiveModal("result");
+        }
         return { ...current, status: "won" };
       }
       return {
@@ -241,7 +354,44 @@ export default function QuizGame() {
         status: "playing",
       };
     });
-  }, [difficulty]);
+  }, [awardMasterCertificate, difficulty, triggerConfetti]);
+
+  async function handleSaveCertificateName() {
+    if (!savedCertificate || savingCertName) return;
+    const cleanedName = certificateName.trim() || savedCertificate.recipientName;
+    const updated: BayrsCertificate = {
+      ...savedCertificate,
+      recipientName: cleanedName,
+    };
+    setSavingCertName(true);
+    setSavedCertificate(updated);
+    const { syncedToCloud } = await persistCertificate(user, updated);
+    setSavingCertName(false);
+    showToast(
+      syncedToCloud
+        ? "Name auf deinem Zertifikat im Konto gespeichert."
+        : "Name lokal auf deinem Zertifikat aktualisiert.",
+    );
+  }
+
+  async function handleDeleteCertificate() {
+    if (!savedCertificate || deletingCert) return;
+    const confirmed = window.confirm(
+      "Möchtest du dein gespeichertes BAYRS-Zertifikat wirklich aus deinem Konto entfernen? Diese Aktion kann nicht rückgängig gemacht werden.",
+    );
+    if (!confirmed) return;
+
+    setDeletingCert(true);
+    const { syncedToCloud } = await removeStoredCertificate(user);
+    setDeletingCert(false);
+    setSavedCertificate(null);
+    setActiveModal("none");
+    showToast(
+      syncedToCloud
+        ? "Zertifikat wurde aus deinem Konto entfernt."
+        : "Zertifikat wurde lokal entfernt.",
+    );
+  }
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -288,14 +438,10 @@ export default function QuizGame() {
     ].filter(Boolean).join(" ");
   }
 
-  const formattedDate = new Intl.DateTimeFormat("de-AT", {
-    day: "2-digit",
-    month: "long",
-    year: "numeric",
-  }).format(new Date());
-
   return (
     <section className="quiz-game" aria-labelledby="quiz-title">
+      <Confetti active={confettiActive} />
+
       <header className="quiz-heading">
         <div className="quiz-heading-top">
           <span className="quiz-kicker">MITGLIEDER-QUIZ</span>
@@ -315,6 +461,46 @@ export default function QuizGame() {
       {toastMessage && (
         <div className="quiz-toast" role="status" aria-live="polite">
           {toastMessage}
+        </div>
+      )}
+
+      {savedCertificate && (
+        <div className="cert-banner" role="region" aria-label="Dein gespeichertes BAYRS-Zertifikat">
+          <div className="cert-banner-copy">
+            <div className="cert-banner-badges">
+              <span className="cert-banner-tag">✦ ZERTIFIKAT FREIGESCHALTET</span>
+              {savedCertificate.edition && (
+                <span className="cert-banner-edition">{savedCertificate.edition}</span>
+              )}
+            </div>
+            <h3>
+              Dein BAYRS-Meister-Zertifikat ({savedCertificate.id})
+            </h3>
+            <p>
+              Ausgestellt für <strong>{savedCertificate.recipientName}</strong> am{" "}
+              {formatCertificateDate(savedCertificate.issuedAt)} · 100 / 100 Schwer. Jederzeit wieder aufrufbar.
+            </p>
+          </div>
+          <div className="cert-banner-actions">
+            <button
+              className="quiz-next cert-banner-open"
+              onClick={() => setActiveModal("certificate")}
+              type="button"
+            >
+              Zertifikat öffnen
+            </button>
+            <a
+              className="cert-action-btn cert-linkedin-btn"
+              href={buildLinkedInAddToProfileUrl(savedCertificate)}
+              rel="noopener noreferrer"
+              target="_blank"
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="currentColor">
+                <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z" />
+              </svg>
+              <span>LinkedIn</span>
+            </a>
+          </div>
         </div>
       )}
 
@@ -423,7 +609,7 @@ export default function QuizGame() {
               Pro Stufe gibt es drei Antwortmöglichkeiten. Fragen wiederholen sich erst, wenn alle{" "}
               {poolSize} Fragen dieser Auswahl gespielt wurden.
               {difficulty === "hard" && questionCount === 100
-                ? " Bei 100/100 auf Schwer wartet ein druckbares BAYRS-Zertifikat!"
+                ? " Bei 100/100 auf Schwer wartet dein offizielles BAYRS-Meister-Zertifikat mit LinkedIn-Integration!"
                 : ""}
             </p>
           </div>
@@ -434,7 +620,12 @@ export default function QuizGame() {
         <div className="quiz-round">
           <div className="quiz-round-meta">
             <span>STUFE {String(game.questionIndex + 1).padStart(2, "0")} / {activeCount}</span>
-            <span>{difficultyLabels[difficulty]} · {modeLabels[mode]}</span>
+            <div className="quiz-round-meta-right">
+              {game.streak >= 2 && (
+                <span className="quiz-streak-badge">🔥 {game.streak} in Folge</span>
+              )}
+              <span>{difficultyLabels[difficulty]} · {modeLabels[mode]}</span>
+            </div>
           </div>
 
           <div className="quiz-progress-track" aria-hidden="true">
@@ -517,7 +708,7 @@ export default function QuizGame() {
           <strong>{game.score} / {activeCount}</strong>
           <p>
             {earnedHardMasterCertificate
-              ? "Meisterleistung! Du hast alle 100 schweren Fragen des BAYRS-Quiz bestanden."
+              ? "Meisterleistung! Du hast alle 100 schweren Fragen des BAYRS-Quiz bestanden. Dein Zertifikat ist in deinem Konto gespeichert."
               : game.status === "won" && game.score === activeCount
                 ? `Stark! Du hast alle ${activeCount} Fragen richtig beantwortet.`
                 : game.status === "won"
@@ -530,14 +721,14 @@ export default function QuizGame() {
               onClick={() => setActiveModal("certificate")}
               type="button"
             >
-              Zertifikat &amp; PDF-Export öffnen
+              Zertifikat &amp; LinkedIn-Export öffnen
             </button>
           )}
         </div>
       )}
 
       <p className="quiz-privacy">
-        Fragenreihenfolge, Antworten und Punktestand werden nur hier im Browser verarbeitet und nicht gespeichert.
+        Quizrunden und Antworten bleiben im Arbeitsspeicher deines Browsers. Nur ein bestandenes 100/100-Schwer-Zertifikat wird privat in deinem eigenen BAYRS-Konto gespeichert, damit du es jederzeit wieder aufrufen oder löschen kannst.
       </p>
 
       {activeModal !== "none" && (
@@ -571,7 +762,7 @@ export default function QuizGame() {
                   <li><strong>600 Fragen im Pool:</strong> 200 einfache, 200 mittlere und 200 schwere Fragen — komplett lokal ohne externe API.</li>
                   <li><strong>Keine Wiederholungen:</strong> Fragen wiederholen sich erst, wenn der komplette Stapel deiner Auswahl durchgespielt ist.</li>
                   <li><strong>Rundengröße:</strong> Wähle flexibel zwischen 10, 25, 50 oder 100 Fragen pro Runde.</li>
-                  <li><strong>100-Schwer-Zertifikat:</strong> Wer 100 Fragen auf <em>Schwer</em> fehlerfrei schafft, erhält ein druckbares Zertifikat als PDF.</li>
+                  <li><strong>100-Schwer-Zertifikat:</strong> Wer 100 Fragen auf <em>Schwer</em> fehlerfrei schafft, erhält ein dauerhaft abrufbares BAYRS-Zertifikat mit LinkedIn-Integration, PNG- und PDF-Export.</li>
                   <li><strong>Tastatur:</strong> Antworten mit <code>A</code>–<code>C</code> oder <code>1</code>–<code>3</code>, weiter mit <code>Enter</code>, Popup schließen mit <code>Esc</code>.</li>
                 </ul>
                 <div className="quiz-modal-actions">
@@ -608,53 +799,54 @@ export default function QuizGame() {
               <div className="quiz-modal-body">
                 <div className="quiz-cert-controls">
                   <label className="quiz-difficulty" htmlFor="quiz-cert-name">
-                    Name auf dem Zertifikat (optional, wird nicht gespeichert)
-                    <input
-                      id="quiz-cert-name"
-                      maxLength={60}
-                      onChange={(event) => setCertificateName(event.currentTarget.value)}
-                      placeholder="z. B. Michael Bayr"
-                      type="text"
-                      value={certificateName}
-                    />
+                    Name auf dem Zertifikat
+                    <div className="quiz-cert-name-row">
+                      <input
+                        id="quiz-cert-name"
+                        maxLength={60}
+                        onChange={(event) => setCertificateName(event.currentTarget.value)}
+                        placeholder="z. B. Max Mustermann"
+                        type="text"
+                        value={certificateName}
+                      />
+                      {savedCertificate && (
+                        <button
+                          className="quiz-modal-secondary"
+                          disabled={savingCertName}
+                          onClick={() => void handleSaveCertificateName()}
+                          type="button"
+                        >
+                          {savingCertName ? "Speichern …" : "Namen speichern"}
+                        </button>
+                      )}
+                    </div>
                   </label>
                 </div>
 
-                <article className="quiz-certificate-sheet" aria-label="BAYRS-Quiz Zertifikat">
-                  <div className="quiz-cert-badge">BAYRS · OFFIZIELLES ZERTIFIKAT</div>
-                  <h3 id="quiz-modal-title">Meisterhafte Leistung</h3>
-                  {certificateName.trim() && (
-                    <p className="quiz-cert-recipient">Verliehen an <strong>{certificateName.trim()}</strong></p>
-                  )}
-                  <p className="quiz-cert-statement">
-                    Erfolgreich alle 100 schweren Fragen des BAYRS-Quiz bestanden
-                  </p>
-                  <div className="quiz-cert-meta">
-                    <div>
-                      <span>ERGEBNIS</span>
-                      <strong>100 / 100</strong>
-                    </div>
-                    <div>
-                      <span>SCHWIERIGKEIT</span>
-                      <strong>Schwer</strong>
-                    </div>
-                    <div>
-                      <span>DATUM</span>
-                      <strong>{formattedDate}</strong>
-                    </div>
-                  </div>
-                  <div className="quiz-cert-footer">
-                    <span>bayrs.eu — Allgemeinwissen-Quiz</span>
-                    <span>Verifiziert im Browser</span>
-                  </div>
-                </article>
+                <CertificateCard
+                  certificate={displayCertificate}
+                  interactive
+                  titleId="quiz-modal-title"
+                />
+
+                <CertificateActions
+                  certificate={displayCertificate}
+                  onToast={showToast}
+                />
 
                 <div className="quiz-modal-actions">
+                  {savedCertificate && (
+                    <button
+                      className="cert-delete-btn"
+                      disabled={deletingCert}
+                      onClick={() => void handleDeleteCertificate()}
+                      type="button"
+                    >
+                      {deletingCert ? "Wird entfernt …" : "Zertifikat aus Konto löschen"}
+                    </button>
+                  )}
                   <button className="quiz-modal-secondary" onClick={() => setActiveModal("none")} type="button">
                     Schließen
-                  </button>
-                  <button className="quiz-next" onClick={() => window.print()} type="button">
-                    Als PDF exportieren
                   </button>
                 </div>
               </div>

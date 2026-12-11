@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import AuthPage from "./AuthPage";
+import CertificatePage from "./CertificatePage";
 import bayrsLogo from "./assets/bayrs-logo.jpg";
 import michaelPortrait from "./assets/michael-bayr.jpg";
 
@@ -26,6 +27,7 @@ const interests = [
 
 function Header({ currentPage }: { currentPage: string }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [scrollProgress, setScrollProgress] = useState(0);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const links = [
     { href: "./", label: "Startseite", page: "home", className: "nav-home" },
@@ -34,10 +36,37 @@ function Header({ currentPage }: { currentPage: string }) {
     { href: "./konto.html", label: "Konto", page: "account" },
   ];
 
+  useEffect(() => {
+    let rafId = 0;
+    const updateProgress = () => {
+      rafId = 0;
+      const doc = document.documentElement;
+      const scrollable = doc.scrollHeight - window.innerHeight;
+      const ratio = scrollable > 0 ? Math.min(1, Math.max(0, window.scrollY / scrollable)) : 0;
+      setScrollProgress(ratio);
+    };
+    const onScroll = () => {
+      if (!rafId) rafId = window.requestAnimationFrame(updateProgress);
+    };
+    updateProgress();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, []);
+
   return (
     <>
       <a className="skip-link" href="#main-content">Zum Inhalt springen</a>
       <header className="site-header">
+        <div
+          aria-hidden="true"
+          className="scroll-progress"
+          style={{ transform: `scaleX(${scrollProgress})` }}
+        />
         <div className="header-inner">
           <a className="wordmark" href="./" aria-label="BAYRS – Startseite">
             bayrs<span>.</span>
@@ -101,6 +130,25 @@ function Footer() {
 }
 
 function HomePage() {
+  const [cardTilt, setCardTilt] = useState({ rx: 0, ry: 0, active: false });
+
+  function handleArtPointerMove(event: React.PointerEvent<HTMLDivElement>) {
+    if (event.pointerType !== "mouse") return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const x = (event.clientX - rect.left) / rect.width;
+    const y = (event.clientY - rect.top) / rect.height;
+    setCardTilt({
+      rx: (0.5 - y) * 10,
+      ry: (x - 0.5) * 12,
+      active: true,
+    });
+  }
+
+  function handleArtPointerLeave() {
+    setCardTilt({ rx: 0, ry: 0, active: false });
+  }
+
   return (
     <>
       <section className="hero" id="start">
@@ -117,11 +165,29 @@ function HomePage() {
           </a>
         </div>
 
-        <div className="hero-art" aria-hidden="true" data-reveal>
+        <div
+          className="hero-art"
+          aria-hidden="true"
+          data-reveal
+          onPointerMove={handleArtPointerMove}
+          onPointerLeave={handleArtPointerLeave}
+        >
           <div className="art-glow" />
-          <div className="art-orbit orbit-one" />
-          <div className="art-orbit orbit-two" />
-          <div className="art-card">
+          <div className="art-orbit orbit-one">
+            <span className="orbit-satellite sat-one" />
+          </div>
+          <div className="art-orbit orbit-two">
+            <span className="orbit-satellite sat-two" />
+          </div>
+          <div
+            className={`art-card${cardTilt.active ? " is-tilted" : ""}`}
+            style={
+              {
+                "--hero-rx": `${cardTilt.rx.toFixed(2)}deg`,
+                "--hero-ry": `${cardTilt.ry.toFixed(2)}deg`,
+              } as React.CSSProperties
+            }
+          >
             <span className="art-card-label">MORGEN BEGINNT</span>
             <span className="art-card-word">JETZT<span>.</span></span>
             <span className="art-card-bottom">BAYRS — IDEAS IN MOTION</span>
@@ -218,15 +284,36 @@ function AboutPage() {
 }
 
 function ContactPage() {
+  const [copiedEmail, setCopiedEmail] = useState(false);
+
+  async function handleCopyEmail() {
+    try {
+      await navigator.clipboard.writeText("bayrs.eu@gmail.com");
+      setCopiedEmail(true);
+      window.setTimeout(() => setCopiedEmail(false), 2200);
+    } catch {
+      window.location.href = "mailto:bayrs.eu@gmail.com";
+    }
+  }
+
   return (
     <div className="inner-page">
       <section className="contact-page page-hero" data-reveal>
         <span className="section-label">KONTAKT / NÄHE WIEN, ÖSTERREICH</span>
         <h1>Lass uns<br /><span className="highlight">reden.</span></h1>
         <p>Fragen, Ideen oder einfach Hallo sagen? Ich freue mich auf deine Nachricht.</p>
-        <a href="mailto:bayrs.eu@gmail.com" className="contact-link">
-          bayrs.eu@gmail.com <span aria-hidden="true">↗</span>
-        </a>
+        <div className="contact-action-row">
+          <a href="mailto:bayrs.eu@gmail.com" className="contact-link">
+            bayrs.eu@gmail.com <span aria-hidden="true">↗</span>
+          </a>
+          <button
+            className="copy-email-btn"
+            onClick={() => void handleCopyEmail()}
+            type="button"
+          >
+            {copiedEmail ? "Kopiert ✓" : "Adresse kopieren"}
+          </button>
+        </div>
         <div className="contact-orb" aria-hidden="true">B.</div>
       </section>
     </div>
@@ -296,9 +383,12 @@ function TermsPage() {
           </p>
           <p>
             Nach der Anmeldung steht ein Allgemeinwissen-Quiz mit wählbarer
-            Schwierigkeit und zehn Fragen pro Runde zur Verfügung. Antworten und
-            Punktestand werden nur im aktiven Browser verarbeitet und nicht bei BAYRS
-            gespeichert.
+            Schwierigkeit und bis zu 100 Fragen pro Runde zur Verfügung. Antworten und
+            Punktestand einer Runde werden nur im aktiven Browser verarbeitet. Wer 100 von
+            100 Fragen auf „Schwer“ besteht, erhält ein privates Zertifikat (Zertifikat-ID,
+            Ausstellungsdatum, frei wählbarer Anzeigename), das ausschließlich im eigenen
+            Konto-Profil gespeichert wird, damit es jederzeit wieder geöffnet, geteilt oder
+            einzeln gelöscht werden kann. Es gibt keine öffentliche Teilnehmerliste.
           </p>
 
           <h2>Verfügbarkeit und Änderungen</h2>
@@ -387,13 +477,29 @@ function PrivacyPage() {
             verwenden.
           </p>
 
-          <h2>Allgemeinwissen-Quiz</h2>
+          <h2>Allgemeinwissen-Quiz &amp; privates Zertifikat</h2>
           <p>
             Das Quiz enthält lokal bereitgestellte Allgemeinwissen-Fragen aus
             Geografie, Kultur, Wissenschaft und IT. Die gewählte Schwierigkeit,
-            Antworten, Fragenfortschritt und Punktestand bleiben im Arbeitsspeicher der
-            geöffneten Seite. BAYRS speichert oder übermittelt diese Angaben nicht;
-            beim Neuladen oder Verlassen der Seite wird die Runde zurückgesetzt.
+            Antworten, Fragenfortschritt und Punktestand einer Runde bleiben im
+            Arbeitsspeicher der geöffneten Seite; beim Neuladen oder Verlassen wird die
+            laufende Runde zurückgesetzt. Wenn du alle 100 schweren Fragen fehlerfrei
+            bestehst, werden Zertifikat-ID, Ausstellungsdatum und dein frei gewählter
+            Anzeigename privat in deinen eigenen Supabase-Auth-Metadaten (sowie lokal im
+            Browser) gespeichert, damit ausschließlich du dein Zertifikat jederzeit wieder
+            aufrufen kannst. Es existiert keine öffentliche Teilnehmer- oder
+            Ehrentafel-Datenbank. Du kannst das gespeicherte Zertifikat jederzeit einzeln im
+            Zertifikatsdialog löschen; beim Löschen deines BAYRS-Kontos wird es ebenfalls
+            entfernt.
+          </p>
+          <p>
+            Die optionalen LinkedIn-Buttons und „Link kopieren“ sind reine
+            clientseitige Links ohne LinkedIn-SDK oder Tracking-Skripte. Erst wenn du
+            aktiv auf einen LinkedIn-Button klickst, werden die von dir gewählten
+            Zertifikatsangaben per URL an LinkedIn übermittelt; dort gelten die
+            Datenschutzbestimmungen von LinkedIn. Die Seite <code>zertifikat.html</code>{" "}
+            stellt freiwillig geteilte Link-Parameter ausschließlich lokal im Browser dar
+            und setzt <code>noindex, nofollow</code> sowie <code>no-referrer</code>.
           </p>
 
           <h2>Google- und GitHub-Anmeldung</h2>
@@ -572,6 +678,8 @@ function App() {
       ? "contact"
       : page === "konto.html"
         ? "account"
+      : page === "zertifikat.html"
+        ? "certificate"
       : page === "nutzungsbedingungen.html"
         ? "terms"
       : page === undefined || page === "" || page === "index.html"
@@ -597,6 +705,9 @@ function App() {
       break;
     case "konto.html":
       content = <AuthPage />;
+      break;
+    case "zertifikat.html":
+      content = <CertificatePage />;
       break;
     default:
       content = <HomePage />;

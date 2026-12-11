@@ -297,7 +297,7 @@ export default function AuthPage() {
           <span className="section-label">BAYRS / MITGLIEDERBEREICH</span>
           <h1>Dein <span>Quiz.</span></h1>
           <p>
-            Melde dich an und teste dein Allgemeinwissen in zehn Quiz-Stufen.
+            Melde dich an und teste dein Allgemeinwissen in bis zu 100 Quiz-Stufen — inklusive offizieller Zertifizierung.
           </p>
         </div>
         {supabaseConfigMissing ? (
@@ -318,7 +318,7 @@ export default function AuthPage() {
               </div>
               <span className="account-member-badge"><span aria-hidden="true">✦</span> ANGEMELDET</span>
             </div>
-            <QuizGame />
+            <QuizGame user={session.user} />
             <div className="account-actions">
               <button className="account-button account-signout" type="button" onClick={() => void signOut()} disabled={busy}>
                 Abmelden <span aria-hidden="true">↗</span>
