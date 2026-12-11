@@ -225,7 +225,7 @@ export async function exportCertificatePng(cert: BayrsCertificate): Promise<void
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, width, height);
 
-  // Subtle top-right Apple-blue ambient glow
+  // Subtle top-right accent ambient glow
   const blueGlow = ctx.createRadialGradient(width * 0.85, height * 0.14, 20, width * 0.85, height * 0.14, 780);
   blueGlow.addColorStop(0, "rgba(41, 151, 255, 0.13)");
   blueGlow.addColorStop(1, "rgba(41, 151, 255, 0)");
