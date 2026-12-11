@@ -28,6 +28,7 @@ const interests = [
 function Header({ currentPage }: { currentPage: string }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
+  const headerRef = useRef<HTMLElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const links = [
     { href: "./", label: "Startseite", page: "home", className: "nav-home" },
@@ -58,10 +59,38 @@ function Header({ currentPage }: { currentPage: string }) {
     };
   }, []);
 
+  useEffect(() => {
+    if (!menuOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMenuOpen(false);
+        menuButtonRef.current?.focus();
+      }
+    };
+    const handlePointerDown = (event: PointerEvent) => {
+      if (headerRef.current && !headerRef.current.contains(event.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    const handleResize = () => {
+      if (window.innerWidth > 768) {
+        setMenuOpen(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("pointerdown", handlePointerDown);
+    window.addEventListener("resize", handleResize);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("pointerdown", handlePointerDown);
+      window.removeEventListener("resize", handleResize);
+    };
+  }, [menuOpen]);
+
   return (
     <>
       <a className="skip-link" href="#main-content">Zum Inhalt springen</a>
-      <header className="site-header">
+      <header className="site-header" ref={headerRef}>
         <div
           aria-hidden="true"
           className="scroll-progress"
@@ -76,7 +105,7 @@ function Header({ currentPage }: { currentPage: string }) {
           </a>
           <button
             ref={menuButtonRef}
-            className="menu-toggle"
+            className={menuOpen ? "menu-toggle is-open" : "menu-toggle"}
             type="button"
             aria-label={menuOpen ? "Menü schließen" : "Menü öffnen"}
             aria-expanded={menuOpen}
@@ -90,12 +119,6 @@ function Header({ currentPage }: { currentPage: string }) {
             className={menuOpen ? "main-nav is-open" : "main-nav"}
             id="primary-navigation"
             aria-label="Hauptnavigation"
-            onKeyDown={(event) => {
-              if (event.key === "Escape") {
-                setMenuOpen(false);
-                menuButtonRef.current?.focus();
-              }
-            }}
           >
             {links.map((link) => (
               <a
@@ -237,11 +260,13 @@ function HomePage() {
       </section>
 
       <section className="contact-section" data-reveal>
-        <span className="section-label">03 / KONTAKT</span>
-        <h2>Eine gute Idee<br />fängt mit <span>Hallo</span> an.</h2>
-        <a href="./contact.html" className="contact-link">
-          Zur Kontaktseite <span aria-hidden="true">↗</span>
-        </a>
+        <div className="contact-section-copy">
+          <span className="section-label">03 / KONTAKT</span>
+          <h2>Eine gute Idee<br />fängt mit <span>Hallo</span> an.</h2>
+          <a href="./contact.html" className="contact-link">
+            Zur Kontaktseite <span aria-hidden="true">↗</span>
+          </a>
+        </div>
         <figure className="brand-logo-frame">
           <img src={bayrsLogo} alt="BAYRS-Logo mit stilisiertem B und Schriftzug" />
         </figure>
@@ -299,20 +324,22 @@ function ContactPage() {
   return (
     <div className="inner-page">
       <section className="contact-page page-hero" data-reveal>
-        <span className="section-label">KONTAKT / NÄHE WIEN, ÖSTERREICH</span>
-        <h1>Lass uns<br /><span className="highlight">reden.</span></h1>
-        <p>Fragen, Ideen oder einfach Hallo sagen? Ich freue mich auf deine Nachricht.</p>
-        <div className="contact-action-row">
-          <a href="mailto:bayrs.eu@gmail.com" className="contact-link">
-            bayrs.eu@gmail.com <span aria-hidden="true">↗</span>
-          </a>
-          <button
-            className="copy-email-btn"
-            onClick={() => void handleCopyEmail()}
-            type="button"
-          >
-            {copiedEmail ? "Kopiert ✓" : "Adresse kopieren"}
-          </button>
+        <div className="contact-page-copy">
+          <span className="section-label">KONTAKT / NÄHE WIEN, ÖSTERREICH</span>
+          <h1>Lass uns<br /><span className="highlight">reden.</span></h1>
+          <p>Fragen, Ideen oder einfach Hallo sagen? Ich freue mich auf deine Nachricht.</p>
+          <div className="contact-action-row">
+            <a href="mailto:bayrs.eu@gmail.com" className="contact-link">
+              bayrs.eu@gmail.com <span aria-hidden="true">↗</span>
+            </a>
+            <button
+              className="copy-email-btn"
+              onClick={() => void handleCopyEmail()}
+              type="button"
+            >
+              {copiedEmail ? "Kopiert ✓" : "Adresse kopieren"}
+            </button>
+          </div>
         </div>
         <div className="contact-orb" aria-hidden="true">B.</div>
       </section>
