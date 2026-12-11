@@ -1,3 +1,5 @@
+import { extraQuestionBank } from "./quizQuestionsExtra";
+
 export type QuizDifficulty = "easy" | "medium" | "hard";
 
 export interface QuizQuestion {
@@ -7,7 +9,7 @@ export interface QuizQuestion {
   correctAnswer: number;
 }
 
-export const questionBank: Record<QuizDifficulty, QuizQuestion[]> = {
+const baseQuestionBank: Record<QuizDifficulty, QuizQuestion[]> = {
   easy: [
     // Bestehende 24 Fragen
     { category: "Kultur", prompt: "In welchem heutigen Land wurde Wolfgang Amadeus Mozart geboren?", answers: ["Österreich", "Deutschland", "Schweiz"], correctAnswer: 0 },
@@ -325,4 +327,10 @@ export const questionBank: Record<QuizDifficulty, QuizQuestion[]> = {
     { category: "IT", prompt: "Wie heißt das Prinzip der Objektorientierung, bei dem eine Unterklasse Methoden der Oberklasse übernimmt?", answers: ["Vererbung", "Rekursion", "Normalisierung"], correctAnswer: 0 },
     { category: "IT", prompt: "Welcher Befehl in SQL entfernt alle Zeilen einer Tabelle, behält aber die Tabellenstruktur bei und ist meist schneller als ein ungefiltertes DELETE?", answers: ["TRUNCATE TABLE", "DROP TABLE", "ALTER TABLE"], correctAnswer: 0 },
   ],
+};
+
+export const questionBank: Record<QuizDifficulty, QuizQuestion[]> = {
+  easy: [...baseQuestionBank.easy, ...extraQuestionBank.easy],
+  medium: [...baseQuestionBank.medium, ...extraQuestionBank.medium],
+  hard: [...baseQuestionBank.hard, ...extraQuestionBank.hard],
 };
