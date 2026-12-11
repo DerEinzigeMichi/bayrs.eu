@@ -107,7 +107,7 @@ export default function CertificatePage() {
               <div className="cert-verify-banner" role="status">
                 <span className="cert-verify-dot" aria-hidden="true" />
                 <div>
-                  <strong>Kryptografisch verifiziertes BAYRS-Zertifikat (ID {sharedCertificate.id})</strong>
+                  <strong>Kryptografisch verifiziertes BAYRS-Zertifikat</strong>
                   <span>
                     Ausgestellt für {sharedCertificate.recipientName} am{" "}
                     {formatCertificateDate(sharedCertificate.issuedAt)} · Die digitale Signatur wurde
@@ -119,7 +119,7 @@ export default function CertificatePage() {
               <div className="cert-verify-banner is-unverified" role="status">
                 <span className="cert-verify-dot" aria-hidden="true" />
                 <div>
-                  <strong>Ungeprüfte Link-Ansicht (ID {sharedCertificate.id})</strong>
+                  <strong>Ungeprüfte Link-Ansicht</strong>
                   <span>
                     Angezeigt für {sharedCertificate.recipientName} am{" "}
                     {formatCertificateDate(sharedCertificate.issuedAt)} · Dieser Link enthält keine
