@@ -151,6 +151,7 @@ export default function QuizGame({ user }: { user: User }) {
   const toastTimerRef = useRef<number | null>(null);
   const confettiTimerRef = useRef<number | null>(null);
   const modalCloseRef = useRef<HTMLButtonElement | null>(null);
+  const autoSignAttemptedRef = useRef<string | null>(null);
 
   const showToast = useCallback((message: string) => {
     setToastMessage(message);
@@ -199,6 +200,23 @@ export default function QuizGame({ user }: { user: User }) {
       modalCloseRef.current?.focus();
     }
   }, [activeModal]);
+
+  useEffect(() => {
+    if (!savedCertificate || !savedCertificate.nameLocked || savedCertificate.signature) return;
+    if (autoSignAttemptedRef.current === savedCertificate.id) return;
+    autoSignAttemptedRef.current = savedCertificate.id;
+
+    let active = true;
+    void requestCertificateSignature().then(async (signature) => {
+      if (!active || !signature) return;
+      const signedCert: BayrsCertificate = { ...savedCertificate, signature };
+      setSavedCertificate(signedCert);
+      await persistCertificate(user, signedCert);
+    });
+    return () => {
+      active = false;
+    };
+  }, [savedCertificate, user]);
 
   useEffect(() => {
     return () => {

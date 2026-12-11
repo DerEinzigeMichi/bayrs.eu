@@ -16,7 +16,10 @@ export interface BayrsCertificate {
 }
 
 const STORAGE_PREFIX = "bayrs-certificate-";
-const CERT_VERIFY_PUBLIC_KEY_JWK = import.meta.env.VITE_CERT_VERIFY_PUBLIC_KEY_JWK;
+const DEFAULT_CERT_VERIFY_PUBLIC_KEY_JWK =
+  '{"key_ops":["verify"],"ext":true,"kty":"EC","x":"n3d-FFhAdO18K1-uqqDlAZYcgNrTzMOGNoH_bwh2I2I","y":"ruHvtfRygKiDqfkEoCzJO6124nduB11uYnVcOGZuZ6I","crv":"P-256"}';
+const CERT_VERIFY_PUBLIC_KEY_JWK =
+  import.meta.env.VITE_CERT_VERIFY_PUBLIC_KEY_JWK || DEFAULT_CERT_VERIFY_PUBLIC_KEY_JWK;
 
 export function hasControlCharacters(value: string): boolean {
   for (let i = 0; i < value.length; i += 1) {
