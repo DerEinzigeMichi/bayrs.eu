@@ -9,6 +9,7 @@ export interface BayrsCertificate {
   totalQuestions: number;
   difficulty: "hard";
   edition?: string;
+  nameLocked?: boolean;
   verified: boolean;
 }
 
@@ -27,6 +28,7 @@ export function isValidCertificate(value: unknown): value is BayrsCertificate {
     record.totalQuestions === 100 &&
     record.difficulty === "hard" &&
     (record.edition === undefined || typeof record.edition === "string") &&
+    (record.nameLocked === undefined || typeof record.nameLocked === "boolean") &&
     typeof record.verified === "boolean"
   );
 }
@@ -383,22 +385,8 @@ export async function exportCertificatePng(cert: BayrsCertificate): Promise<void
     ctx.fillText(item.value, cx + cardW / 2, cardY + 116);
   });
 
-  // Footer: Signature (left), Seal (center), Verify URL (right)
+  // Footer: Issuer (left), Seal (center), Verify URL (right)
   const footerY = 1390;
-
-  // Signature stroke
-  ctx.save();
-  ctx.strokeStyle = "#a3c5ff";
-  ctx.lineWidth = 4;
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
-  ctx.beginPath();
-  ctx.moveTo(165, footerY - 38);
-  ctx.bezierCurveTo(190, footerY - 82, 210, footerY - 12, 232, footerY - 58);
-  ctx.bezierCurveTo(255, footerY - 96, 274, footerY - 22, 305, footerY - 46);
-  ctx.bezierCurveTo(340, footerY - 70, 365, footerY - 25, 425, footerY - 44);
-  ctx.stroke();
-  ctx.restore();
 
   ctx.strokeStyle = "rgba(163, 197, 255, 0.35)";
   ctx.lineWidth = 1.5;

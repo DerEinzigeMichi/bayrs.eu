@@ -210,7 +210,9 @@ export default function QuizGame({ user }: { user: User }) {
     if (savedCertificate) {
       return {
         ...savedCertificate,
-        recipientName: certificateName.trim() || savedCertificate.recipientName || "BAYRS-Mitglied",
+        recipientName: savedCertificate.nameLocked
+          ? savedCertificate.recipientName
+          : certificateName.trim() || savedCertificate.recipientName || "BAYRS-Mitglied",
       };
     }
     const today = getTodayIsoDate();
@@ -357,20 +359,31 @@ export default function QuizGame({ user }: { user: User }) {
   }, [awardMasterCertificate, difficulty, triggerConfetti]);
 
   async function handleSaveCertificateName() {
-    if (!savedCertificate || savingCertName) return;
-    const cleanedName = certificateName.trim() || savedCertificate.recipientName;
+    if (!savedCertificate || savedCertificate.nameLocked || savingCertName) return;
+    const cleanedName = certificateName.trim();
+    if (!cleanedName) {
+      showToast("Bitte gib zuerst einen Namen für dein Zertifikat ein.");
+      return;
+    }
+    const confirmed = window.confirm(
+      `Möchtest du den Namen „${cleanedName}“ endgültig auf deinem Zertifikat festlegen? Danach kann er nicht mehr geändert werden.`,
+    );
+    if (!confirmed) return;
+
     const updated: BayrsCertificate = {
       ...savedCertificate,
       recipientName: cleanedName,
+      nameLocked: true,
     };
     setSavingCertName(true);
     setSavedCertificate(updated);
+    setCertificateName(cleanedName);
     const { syncedToCloud } = await persistCertificate(user, updated);
     setSavingCertName(false);
     showToast(
       syncedToCloud
-        ? "Name auf deinem Zertifikat im Konto gespeichert."
-        : "Name lokal auf deinem Zertifikat aktualisiert.",
+        ? "Name endgültig auf deinem Zertifikat gespeichert."
+        : "Name endgültig lokal auf deinem Zertifikat gespeichert.",
     );
   }
 
@@ -798,29 +811,41 @@ export default function QuizGame({ user }: { user: User }) {
             {activeModal === "certificate" && (
               <div className="quiz-modal-body">
                 <div className="quiz-cert-controls">
-                  <label className="quiz-difficulty" htmlFor="quiz-cert-name">
-                    Name auf dem Zertifikat
-                    <div className="quiz-cert-name-row">
-                      <input
-                        id="quiz-cert-name"
-                        maxLength={60}
-                        onChange={(event) => setCertificateName(event.currentTarget.value)}
-                        placeholder="z. B. Max Mustermann"
-                        type="text"
-                        value={certificateName}
-                      />
-                      {savedCertificate && (
-                        <button
-                          className="quiz-modal-secondary"
-                          disabled={savingCertName}
-                          onClick={() => void handleSaveCertificateName()}
-                          type="button"
-                        >
-                          {savingCertName ? "Speichern …" : "Namen speichern"}
-                        </button>
-                      )}
+                  {savedCertificate?.nameLocked ? (
+                    <div className="quiz-cert-locked" role="status">
+                      <span aria-hidden="true">🔒</span>
+                      <span>
+                        Name endgültig festgelegt: <strong>{savedCertificate.recipientName}</strong>
+                      </span>
                     </div>
-                  </label>
+                  ) : (
+                    <label className="quiz-difficulty" htmlFor="quiz-cert-name">
+                      Name auf dem Zertifikat (einmalig festlegbar)
+                      <div className="quiz-cert-name-row">
+                        <input
+                          id="quiz-cert-name"
+                          maxLength={60}
+                          onChange={(event) => setCertificateName(event.currentTarget.value)}
+                          placeholder="z. B. Max Mustermann"
+                          type="text"
+                          value={certificateName}
+                        />
+                        {savedCertificate && (
+                          <button
+                            className="quiz-modal-secondary"
+                            disabled={savingCertName}
+                            onClick={() => void handleSaveCertificateName()}
+                            type="button"
+                          >
+                            {savingCertName ? "Speichern …" : "Namen festlegen"}
+                          </button>
+                        )}
+                      </div>
+                      <span className="quiz-cert-lock-hint">
+                        Hinweis: Nach dem Festlegen kann der Name auf diesem Zertifikat nicht mehr geändert werden.
+                      </span>
+                    </label>
+                  )}
                 </div>
 
                 <CertificateCard

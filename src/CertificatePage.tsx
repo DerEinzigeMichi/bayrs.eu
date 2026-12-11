@@ -95,7 +95,11 @@ export default function CertificatePage() {
 
           <CertificateCard certificate={displayedCertificate} interactive />
           {sharedCertificate && (
-            <CertificateActions certificate={sharedCertificate} onToast={showToast} />
+            <CertificateActions
+              certificate={sharedCertificate}
+              mode="public"
+              onToast={showToast}
+            />
           )}
         </div>
 
