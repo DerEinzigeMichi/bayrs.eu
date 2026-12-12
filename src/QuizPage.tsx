@@ -6,6 +6,7 @@ import { supabase, supabaseConfigMissing } from "./supabase";
 export default function QuizPage() {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(!supabaseConfigMissing);
+  const [isFocusPlaying, setIsFocusPlaying] = useState(false);
 
   useEffect(() => {
     if (!supabase) {
@@ -48,20 +49,22 @@ export default function QuizPage() {
           </div>
         ) : session ? (
           <div className="account-member-content">
-            <div className="account-member-bar">
-              <div>
-                <span className="account-member-label">ANGEMELDET</span>
-                <p>
-                  Konto: <strong>{session.user.email}</strong>
-                </p>
+            {!isFocusPlaying && (
+              <div className="account-member-bar">
+                <div>
+                  <span className="account-member-label">ANGEMELDET</span>
+                  <p>
+                    Konto: <strong>{session.user.email}</strong>
+                  </p>
+                </div>
+                <div className="account-member-bar-right">
+                  <a className="account-signout-compact" href="./konto.html">
+                    Konto verwalten <span aria-hidden="true">↗</span>
+                  </a>
+                </div>
               </div>
-              <div className="account-member-bar-right">
-                <a className="account-signout-compact" href="./konto.html">
-                  Konto verwalten <span aria-hidden="true">↗</span>
-                </a>
-              </div>
-            </div>
-            <QuizGame user={session.user} />
+            )}
+            <QuizGame onFocusModeChange={setIsFocusPlaying} user={session.user} />
           </div>
         ) : (
           <div className="quiz-public-shell">

@@ -198,7 +198,13 @@ function createEmptyQuiz(count: number, selection: QuizDifficultySelection = "mi
   };
 }
 
-export default function QuizGame({ user }: { user: User }) {
+export default function QuizGame({
+  user,
+  onFocusModeChange,
+}: {
+  user: User;
+  onFocusModeChange?: (inFocus: boolean) => void;
+}) {
   const [difficulty, setDifficulty] = useState<QuizDifficultySelection>("mixed");
   const [mode, setMode] = useState<QuizMode>("knockout");
   const [questionCount, setQuestionCount] = useState<number>(10);
@@ -320,7 +326,6 @@ export default function QuizGame({ user }: { user: User }) {
   }, []);
 
   const question = game.questions[game.questionIndex];
-  const roundIsVisible = game.status === "playing" || game.status === "answered" || game.status === "lost";
   const poolSize = getPoolForSelection(difficulty).length;
   const activeCount = game.questions.length || questionCount;
   const completedCount = game.status === "won"
@@ -329,6 +334,41 @@ export default function QuizGame({ user }: { user: User }) {
       ? game.score
       : game.stageResults.filter((result) => result !== null).length;
   const progressPercent = Math.round((completedCount / activeCount) * 100);
+  const isInFocusRound = game.status === "playing" || game.status === "answered";
+
+  useEffect(() => {
+    onFocusModeChange?.(isInFocusRound);
+    return () => onFocusModeChange?.(false);
+  }, [isInFocusRound, onFocusModeChange]);
+
+  const activeTierChallenge = tierChallenges.find(
+    (challenge) =>
+      difficulty === challenge.difficulty &&
+      activeCount === challenge.count &&
+      mode === "knockout",
+  );
+
+  function requestReturnToLobby() {
+    if (isInFocusRound && (game.score > 0 || game.questionIndex > 0)) {
+      const roundLabel = activeTierChallenge
+        ? `${activeTierChallenge.label} (${game.questionIndex} / ${activeCount})`
+        : `die laufende Runde (${game.questionIndex} / ${activeCount})`;
+      setConfirmDialog({
+        kicker: "RUNDE BEENDEN",
+        title: "Aktuelle Runde wirklich beenden?",
+        message: `Möchtest du wirklich ${roundLabel} beenden und zur Quiz-Übersicht zurückkehren? Dein aktueller Rundenfortschritt geht dabei verloren.`,
+        confirmLabel: "Ja, beenden",
+        tone: "danger",
+        onConfirm: () => {
+          setConfirmDialog(null);
+          setGame(createEmptyQuiz(questionCount));
+        },
+      });
+      return;
+    }
+    setGame(createEmptyQuiz(questionCount));
+  }
+
   const earnedTier =
     game.status === "won" ? resolveEarnedTier(difficulty, activeCount, mode) : null;
 
@@ -787,124 +827,168 @@ export default function QuizGame({ user }: { user: User }) {
   }
 
   return (
-    <section className="quiz-game" aria-labelledby="quiz-title">
+    <section
+      className={`quiz-game${isInFocusRound ? " is-focus-mode" : ""}`}
+      aria-labelledby={isInFocusRound ? undefined : "quiz-title"}
+      aria-label={isInFocusRound ? "Aktive Quiz-Runde" : undefined}
+    >
       <Confetti active={confettiActive} />
 
-      <header className="quiz-heading">
-        <div className="quiz-heading-top">
-          <span className="quiz-kicker">MITGLIEDER-QUIZ</span>
-          <div className="quiz-heading-actions">
-            {savedCertificate && (
+      {!isInFocusRound && (
+        <>
+          <header className="quiz-heading">
+            <div className="quiz-heading-top">
+              <span className="quiz-kicker">BAYRS-QUIZ · {allQuestions.length} FRAGEN</span>
+              <div className="quiz-heading-actions">
+                {savedCertificate && (
+                  <button
+                    aria-label={`Gespeichertes BAYRS-Zertifikat (${savedCertificate.id}) öffnen`}
+                    className="quiz-cert-chip"
+                    onClick={() => setActiveModal("certificate")}
+                    type="button"
+                  >
+                    <span aria-hidden="true">🏆</span>
+                    <span>{savedCertificate.nameLocked ? "Mein Zertifikat" : "Zertifikat abholen"}</span>
+                  </button>
+                )}
+                <button
+                  aria-label="Quiz-Einstellungen öffnen"
+                  className="quiz-settings-btn"
+                  onClick={() => setActiveModal("settings")}
+                  type="button"
+                >
+                  <span aria-hidden="true">⚙️</span>
+                  <span>Einstellungen</span>
+                </button>
+                <button
+                  aria-label="Regeln und Tastenkürzel anzeigen"
+                  className="quiz-help-button"
+                  onClick={() => setActiveModal("help")}
+                  type="button"
+                >
+                  ? Regeln
+                </button>
+              </div>
+            </div>
+            <h2 id="quiz-title">Wähle deine Challenge</h2>
+            <p>Allgemeinwissen aus Geografie, Kultur, Wissenschaft und IT — im Fokus-Modus ohne Ablenkung.</p>
+          </header>
+
+          {toastMessage && (
+            <div className="quiz-toast" role="status" aria-live="polite">
+              {toastMessage}
+            </div>
+          )}
+
+          {(game.status === "lost" || game.status === "won") && (
+            <div
+              className={`quiz-result${game.status === "won" && game.score === activeCount ? " is-won" : game.status === "lost" ? " is-lost" : ""}`}
+              role="status"
+            >
+              <span className="quiz-result-label">{game.status === "won" ? "RUNDE ABGESCHLOSSEN" : "RUNDE BEENDET"}</span>
+              <strong>{game.score} / {activeCount}</strong>
+              <p>
+                {earnedTier
+                  ? `Stark! Du hast die Stufe ${certificateTierInfo[earnedTier].label} (${activeCount} Fragen) erfolgreich bestanden.`
+                  : game.status === "won" && game.score === activeCount
+                    ? `Stark! Du hast alle ${activeCount} Fragen richtig beantwortet.`
+                    : game.status === "won"
+                      ? `Runde abgeschlossen: ${game.score} von ${activeCount} Fragen richtig beantwortet.`
+                      : `Keine Leben mehr! Du hast ${game.score} ${game.score === 1 ? "Frage" : "Fragen"} richtig beantwortet.`}
+              </p>
+              <div className="quiz-result-actions">
+                {earnedTier && savedCertificate && (
+                  <button
+                    className="quiz-next quiz-cert-open"
+                    onClick={() => setActiveModal("certificate")}
+                    type="button"
+                  >
+                    🏆 {certificateTierInfo[earnedTier].label}-Zertifikat öffnen
+                  </button>
+                )}
+                <button className="account-button quiz-start" onClick={startQuiz} type="button">
+                  Nochmal spielen
+                </button>
+                <button
+                  className="quiz-modal-secondary"
+                  onClick={() => setGame(createEmptyQuiz(questionCount))}
+                  type="button"
+                >
+                  Zur Übersicht
+                </button>
+              </div>
+            </div>
+          )}
+
+          <div className="quiz-tier-grid" role="group" aria-label="Zertifikat-Challenges">
+            {tierChallenges.map((challenge) => {
+              const isSelected =
+                difficulty === challenge.difficulty &&
+                questionCount === challenge.count &&
+                mode === "knockout";
+              return (
+                <button
+                  className={`quiz-tier-card is-${challenge.tier}${isSelected ? " is-selected" : ""}`}
+                  key={challenge.tier}
+                  onClick={() => startTierChallenge(challenge)}
+                  type="button"
+                >
+                  <div className="quiz-tier-card-top">
+                    <span className="quiz-tier-icon" aria-hidden="true">{challenge.icon}</span>
+                    <strong>{challenge.label}</strong>
+                  </div>
+                  <span>{challenge.subtitle}</span>
+                  <small>Starten →</small>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="quiz-training-strip">
+            <div className="quiz-training-info">
+              <div className="quiz-config-pills" aria-label="Aktuelle Trainings-Einstellungen">
+                <span className="quiz-config-pill">{difficultyLabels[difficulty]}</span>
+                <span className="quiz-config-pill">{modeLabels[mode]}</span>
+                <span className="quiz-config-pill">{questionCount} Fragen</span>
+              </div>
+              <div className="quiz-stats-inline" aria-label="Sitzungsübersicht">
+                <span>Gespielt: <strong>{playedTotal}</strong></span>
+                <span>Beste: <strong>{bestScore} / {activeCount}</strong></span>
+                <span>Im Stapel: <strong>{remainingInDeck} / {poolSize}</strong></span>
+              </div>
+            </div>
+            <div className="quiz-training-actions">
+              {!savedCertificate && (
+                <a className="quiz-intro-cert-link" href="./zertifikat.html">
+                  Muster-Zertifikat ↗
+                </a>
+              )}
+              <button className="account-button quiz-start" onClick={startQuiz} type="button">
+                Freies Training starten
+              </button>
+            </div>
+          </div>
+        </>
+      )}
+
+      {isInFocusRound && question && (
+        <div className="quiz-round">
+          <div className="quiz-focus-bar">
+            <div className="quiz-focus-left">
               <button
-                aria-label={`Gespeichertes BAYRS-Zertifikat (${savedCertificate.id}) öffnen`}
-                className="quiz-cert-chip"
-                onClick={() => setActiveModal("certificate")}
+                className="quiz-exit-btn"
+                onClick={requestReturnToLobby}
                 type="button"
               >
-                <span aria-hidden="true">🏆</span>
-                <span>{savedCertificate.nameLocked ? "Mein Zertifikat" : "Zertifikat abholen"}</span>
+                ← Beenden
               </button>
-            )}
-            <button
-              aria-label="Regeln und Tastenkürzel anzeigen"
-              className="quiz-help-button"
-              onClick={() => setActiveModal("help")}
-              type="button"
-            >
-              ? Regeln &amp; Tipps
-            </button>
-          </div>
-        </div>
-        <h2 id="quiz-title">Das BAYRS-Quiz</h2>
-        <p>Allgemeinwissen aus Geografie, Kultur, Wissenschaft und IT — {allQuestions.length} Fragen im Zufalls-Pool.</p>
-      </header>
-
-      {toastMessage && (
-        <div className="quiz-toast" role="status" aria-live="polite">
-          {toastMessage}
-        </div>
-      )}
-
-      <div className="quiz-control-bar">
-        <div className="quiz-control-meta">
-          <div className="quiz-config-pills" aria-label="Aktuelle Quiz-Einstellungen">
-            <span className="quiz-config-pill">{difficultyLabels[difficulty]}</span>
-            <span className="quiz-config-pill">{modeLabels[mode]}</span>
-            <span className="quiz-config-pill">{questionCount} Fragen</span>
-          </div>
-          <div className="quiz-stats-inline" aria-label="Sitzungsübersicht">
-            <span>Gespielt: <strong>{playedTotal}</strong></span>
-            <span>Beste: <strong>{bestScore} / {activeCount}</strong></span>
-            <span>Im Stapel: <strong>{remainingInDeck} / {poolSize}</strong></span>
-          </div>
-        </div>
-
-        <div className="quiz-control-actions">
-          <button
-            aria-label="Quiz-Einstellungen öffnen"
-            className="quiz-settings-btn"
-            onClick={() => setActiveModal("settings")}
-            type="button"
-          >
-            <span aria-hidden="true">⚙️</span>
-            <span>Einstellungen</span>
-          </button>
-          <button className="account-button quiz-start" onClick={startQuiz} type="button">
-            {game.status === "ready" ? "Quiz starten" : game.status === "playing" || game.status === "answered" ? "Neue Runde" : "Nochmal spielen"}
-          </button>
-        </div>
-      </div>
-
-      <div className="quiz-tier-grid" role="group" aria-label="Zertifikat-Challenges">
-        {tierChallenges.map((challenge) => {
-          const isSelected =
-            difficulty === challenge.difficulty &&
-            questionCount === challenge.count &&
-            mode === "knockout";
-          const isActiveRound =
-            isSelected && (game.status === "playing" || game.status === "answered");
-          return (
-            <button
-              className={`quiz-tier-card is-${challenge.tier}${isSelected ? " is-selected" : ""}`}
-              key={challenge.tier}
-              onClick={() => startTierChallenge(challenge)}
-              type="button"
-            >
-              <div className="quiz-tier-card-top">
-                <span className="quiz-tier-icon" aria-hidden="true">{challenge.icon}</span>
-                <strong>{challenge.label}</strong>
-              </div>
-              <span>{challenge.subtitle}</span>
-              <small>{isActiveRound ? "Aktiv · Neustarten" : "Starten →"}</small>
-            </button>
-          );
-        })}
-      </div>
-
-      {game.status === "ready" && (
-        <div className="quiz-intro">
-          <span className="quiz-intro-mark" aria-hidden="true">{questionCount}</span>
-          <div className="quiz-intro-copy">
-            <h3>Bereit für {questionCount} zufällige Fragen?</h3>
-            <p>
-              Jede Runde bietet dir <strong>3 Joker</strong> (1× Antwort streichen, 1× Frage
-              tauschen, 1× Hinweis). In Bronze, Silber und Gold darfst du dir je nach Stufe
-              2, 3 oder 5 Fehler erlauben.
-            </p>
-            {!savedCertificate && (
-              <a className="quiz-intro-cert-link" href="./zertifikat.html">
-                Muster-Zertifikat ansehen ↗
-              </a>
-            )}
-          </div>
-        </div>
-      )}
-
-      {roundIsVisible && question && (
-        <div className="quiz-round">
-          <div className="quiz-round-meta">
-            <span>STUFE {String(game.questionIndex + 1).padStart(2, "0")} / {activeCount}</span>
-            <div className="quiz-round-meta-right">
+              <span className="quiz-focus-stage">
+                {activeTierChallenge ? `${activeTierChallenge.icon} ${activeTierChallenge.label}` : difficultyLabels[difficulty]}
+                {" · "}
+                STUFE {String(game.questionIndex + 1).padStart(2, "0")} / {activeCount}
+              </span>
+            </div>
+            <div className="quiz-focus-right">
               {mode === "knockout" && (
                 <span className="quiz-lives-badge" aria-label={`Noch ${game.livesLeft} von ${game.maxLives} Leben`}>
                   {"❤️".repeat(game.livesLeft)}
@@ -912,9 +996,16 @@ export default function QuizGame({ user }: { user: User }) {
                 </span>
               )}
               {game.streak >= 2 && (
-                <span className="quiz-streak-badge">🔥 {game.streak} in Folge</span>
+                <span className="quiz-streak-badge">🔥 {game.streak}</span>
               )}
-              <span>{difficultyLabels[difficulty]}</span>
+              <button
+                aria-label="Regeln und Tastenkürzel anzeigen"
+                className="quiz-focus-help"
+                onClick={() => setActiveModal("help")}
+                type="button"
+              >
+                ?
+              </button>
             </div>
           </div>
 
@@ -1043,31 +1134,6 @@ export default function QuizGame({ user }: { user: User }) {
               )}
             </div>
           </div>
-        </div>
-      )}
-
-      {(game.status === "lost" || game.status === "won") && (
-        <div className={`quiz-result${game.status === "won" && game.score === activeCount ? " is-won" : game.status === "lost" ? " is-lost" : ""}`} role="status">
-          <span className="quiz-result-label">{game.status === "won" ? "RUNDE ABGESCHLOSSEN" : "RUNDE BEENDET"}</span>
-          <strong>{game.score} / {activeCount}</strong>
-          <p>
-            {earnedTier
-              ? `Stark! Du hast die Stufe ${certificateTierInfo[earnedTier].label} (${activeCount} Fragen) erfolgreich bestanden.`
-              : game.status === "won" && game.score === activeCount
-                ? `Stark! Du hast alle ${activeCount} Fragen richtig beantwortet.`
-                : game.status === "won"
-                  ? `Runde abgeschlossen: ${game.score} von ${activeCount} Fragen richtig beantwortet.`
-                  : `Keine Leben mehr! Du hast ${game.score} ${game.score === 1 ? "Frage" : "Fragen"} richtig beantwortet.`}
-          </p>
-          {earnedTier && savedCertificate && (
-            <button
-              className="quiz-next quiz-cert-open"
-              onClick={() => setActiveModal("certificate")}
-              type="button"
-            >
-              Zertifikat &amp; LinkedIn-Export öffnen
-            </button>
-          )}
         </div>
       )}
 
