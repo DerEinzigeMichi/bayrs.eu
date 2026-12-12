@@ -24,7 +24,7 @@ type QuizDifficultySelection = QuizDifficulty | "mixed";
 type QuizMode = "knockout" | "practice";
 type QuizStatus = "ready" | "playing" | "answered" | "lost" | "won";
 type StageResult = "correct" | "incorrect" | null;
-type ActiveModal = "none" | "settings" | "help" | "result" | "certificate";
+type ActiveModal = "none" | "training" | "help" | "result" | "certificate";
 
 interface QuizState {
   questions: QuizQuestion[];
@@ -43,8 +43,6 @@ interface QuizState {
   showHint: boolean;
   status: QuizStatus;
 }
-
-const roundSizeOptions = [10, 25, 50, 100] as const;
 
 const livesByDifficulty: Record<QuizDifficultySelection, number> = {
   easy: 2,
@@ -108,11 +106,6 @@ const difficultyLabels: Record<QuizDifficultySelection, string> = {
   easy: "Einfach",
   medium: "Mittel",
   hard: "Schwer",
-};
-
-const modeLabels: Record<QuizMode, string> = {
-  knockout: "Zertifikat-Modus (mit Leben)",
-  practice: "Übungsmodus (ohne Limit)",
 };
 
 const allQuestions: QuizQuestion[] = [
@@ -207,11 +200,8 @@ export default function QuizGame({
 }) {
   const [difficulty, setDifficulty] = useState<QuizDifficultySelection>("mixed");
   const [mode, setMode] = useState<QuizMode>("knockout");
-  const [questionCount, setQuestionCount] = useState<number>(10);
-  const [game, setGame] = useState<QuizState>(() => createEmptyQuiz(10));
-  const [playedTotal, setPlayedTotal] = useState(0);
-  const [bestScore, setBestScore] = useState(0);
-  const [remainingInDeck, setRemainingInDeck] = useState(() => getPoolForSelection("mixed").length);
+  const [questionCount, setQuestionCount] = useState<number>(25);
+  const [game, setGame] = useState<QuizState>(() => createEmptyQuiz(25));
   const [activeModal, setActiveModal] = useState<ActiveModal>("none");
   const [savedCertificate, setSavedCertificate] = useState<BayrsCertificate | null>(() => loadStoredCertificate(user));
   const [certificateName, setCertificateName] = useState(() => {
@@ -326,7 +316,6 @@ export default function QuizGame({
   }, []);
 
   const question = game.questions[game.questionIndex];
-  const poolSize = getPoolForSelection(difficulty).length;
   const activeCount = game.questions.length || questionCount;
   const completedCount = game.status === "won"
     ? activeCount
@@ -349,6 +338,14 @@ export default function QuizGame({
   );
 
   function requestReturnToLobby() {
+    if (mode === "practice") {
+      const answeredScore = game.score;
+      setGame(createEmptyQuiz(questionCount));
+      if (answeredScore > 0) {
+        showToast(`Freies Training beendet (${answeredScore} richtig).`);
+      }
+      return;
+    }
     if (isInFocusRound && (game.score > 0 || game.questionIndex > 0)) {
       const roundLabel = activeTierChallenge
         ? `${activeTierChallenge.label} (${game.questionIndex} / ${activeCount})`
@@ -367,6 +364,15 @@ export default function QuizGame({
       return;
     }
     setGame(createEmptyQuiz(questionCount));
+  }
+
+  function startFreeTraining(selection: QuizDifficultySelection) {
+    const total = getPoolForSelection(selection).length;
+    setDifficulty(selection);
+    setMode("practice");
+    setQuestionCount(total);
+    startRound(selection, total);
+    showToast(`Freies Training gestartet: ${difficultyLabels[selection]} (${total} Fragen, ohne Leben).`);
   }
 
   const earnedTier =
@@ -414,7 +420,6 @@ export default function QuizGame({
     }
 
     deckRef.current[selection] = remainingDeck;
-    setRemainingInDeck(remainingDeck.length === 0 ? getPoolForSelection(selection).length : remainingDeck.length);
     return picked.map(shuffleAnswers);
   }, []);
 
@@ -444,10 +449,6 @@ export default function QuizGame({
     setDifficulty(challenge.difficulty);
     setMode("knockout");
     setQuestionCount(challenge.count);
-    const deck = deckRef.current[challenge.difficulty];
-    setRemainingInDeck(
-      deck.length === 0 ? getPoolForSelection(challenge.difficulty).length : deck.length,
-    );
     startRound(challenge.difficulty, challenge.count);
     showToast(`${challenge.icon} ${challenge.label}-Challenge gestartet (${challenge.subtitle}).`);
   }
@@ -506,9 +507,6 @@ export default function QuizGame({
         replacement = deck[replacementIndex];
         const nextDeck = [...deck.slice(0, replacementIndex), ...deck.slice(replacementIndex + 1)];
         deckRef.current[selection] = nextDeck;
-        setRemainingInDeck(
-          nextDeck.length === 0 ? getPoolForSelection(selection).length : nextDeck.length,
-        );
       } else {
         const candidates = shuffleItems(
           getPoolForSelection(selection).filter((item) => !usedPrompts.has(item.prompt)),
@@ -568,11 +566,6 @@ export default function QuizGame({
         nextResults[current.questionIndex] = isCorrect ? "correct" : "incorrect";
       }
 
-      setPlayedTotal((count) => count + 1);
-      if (nextScore > bestScore) {
-        setBestScore(nextScore);
-      }
-
       const nextStatus: QuizStatus = outOfLives ? "lost" : "answered";
       if (nextStatus === "lost") {
         setActiveModal("result");
@@ -588,7 +581,7 @@ export default function QuizGame({
         status: nextStatus,
       };
     });
-  }, [bestScore, mode]);
+  }, [mode]);
 
   const awardCertificateForTier = useCallback(
     async (tier: CertificateTier): Promise<boolean> => {
@@ -852,15 +845,6 @@ export default function QuizGame({
                   </button>
                 )}
                 <button
-                  aria-label="Quiz-Einstellungen öffnen"
-                  className="quiz-settings-btn"
-                  onClick={() => setActiveModal("settings")}
-                  type="button"
-                >
-                  <span aria-hidden="true">⚙️</span>
-                  <span>Einstellungen</span>
-                </button>
-                <button
                   aria-label="Regeln und Tastenkürzel anzeigen"
                   className="quiz-help-button"
                   onClick={() => setActiveModal("help")}
@@ -945,17 +929,9 @@ export default function QuizGame({
           </div>
 
           <div className="quiz-training-strip">
-            <div className="quiz-training-info">
-              <div className="quiz-config-pills" aria-label="Aktuelle Trainings-Einstellungen">
-                <span className="quiz-config-pill">{difficultyLabels[difficulty]}</span>
-                <span className="quiz-config-pill">{modeLabels[mode]}</span>
-                <span className="quiz-config-pill">{questionCount} Fragen</span>
-              </div>
-              <div className="quiz-stats-inline" aria-label="Sitzungsübersicht">
-                <span>Gespielt: <strong>{playedTotal}</strong></span>
-                <span>Beste: <strong>{bestScore} / {activeCount}</strong></span>
-                <span>Im Stapel: <strong>{remainingInDeck} / {poolSize}</strong></span>
-              </div>
+            <div className="quiz-training-copy">
+              <strong>Freies Training (ohne Leben)</strong>
+              <span>Übe alle 200 Fragen einer Schwierigkeit oder alle 600 gemischt — jederzeit beendbar.</span>
             </div>
             <div className="quiz-training-actions">
               {!savedCertificate && (
@@ -963,7 +939,11 @@ export default function QuizGame({
                   Muster-Zertifikat ↗
                 </a>
               )}
-              <button className="account-button quiz-start" onClick={startQuiz} type="button">
+              <button
+                className="account-button quiz-start"
+                onClick={() => setActiveModal("training")}
+                type="button"
+              >
                 Freies Training starten
               </button>
             </div>
@@ -983,17 +963,19 @@ export default function QuizGame({
                 ← Beenden
               </button>
               <span className="quiz-focus-stage">
-                {activeTierChallenge ? `${activeTierChallenge.icon} ${activeTierChallenge.label}` : difficultyLabels[difficulty]}
-                {" · "}
-                STUFE {String(game.questionIndex + 1).padStart(2, "0")} / {activeCount}
+                {mode === "practice"
+                  ? `FREIES TRAINING · ${difficultyLabels[difficulty]} · FRAGE ${String(game.questionIndex + 1).padStart(2, "0")} / ${activeCount}`
+                  : `${activeTierChallenge ? `${activeTierChallenge.icon} ${activeTierChallenge.label}` : difficultyLabels[difficulty]} · STUFE ${String(game.questionIndex + 1).padStart(2, "0")} / ${activeCount}`}
               </span>
             </div>
             <div className="quiz-focus-right">
-              {mode === "knockout" && (
+              {mode === "knockout" ? (
                 <span className="quiz-lives-badge" aria-label={`Noch ${game.livesLeft} von ${game.maxLives} Leben`}>
                   {"❤️".repeat(game.livesLeft)}
                   {"🤍".repeat(Math.max(0, game.maxLives - game.livesLeft))}
                 </span>
+              ) : (
+                <span className="quiz-practice-score">✓ {game.score} richtig</span>
               )}
               {game.streak >= 2 && (
                 <span className="quiz-streak-badge">🔥 {game.streak}</span>
@@ -1165,97 +1147,52 @@ export default function QuizGame({
               ✕
             </button>
 
-            {activeModal === "settings" && (
+            {activeModal === "training" && (
               <div className="quiz-modal-body">
-                <span className="quiz-kicker">QUIZ-EINSTELLUNGEN</span>
-                <h3 id="quiz-modal-title">Runde anpassen</h3>
+                <span className="quiz-kicker">FREIES TRAINING · OHNE LEBEN</span>
+                <h3 id="quiz-modal-title">Schwierigkeit wählen</h3>
                 <p>
-                  Wähle Schwierigkeit, Modus und Rundengröße. Änderungen starten eine laufende Runde neu.
+                  Spiele alle Fragen der gewählten Stufe ohne Leben-Limit und beende jederzeit über „← Beenden“.
                 </p>
 
-                <div className="quiz-settings-grid">
-                  <label className="quiz-difficulty" htmlFor="quiz-difficulty">
-                    Schwierigkeitsgrad
-                    <select
-                      id="quiz-difficulty"
-                      onChange={(event) => {
-                        const value = event.currentTarget.value;
-                        if (value === "mixed" || value === "easy" || value === "medium" || value === "hard") {
-                          setDifficulty(value);
-                          const deck = deckRef.current[value];
-                          setRemainingInDeck(deck.length === 0 ? getPoolForSelection(value).length : deck.length);
-                          if (game.status === "playing" || game.status === "answered") {
-                            startRound(value, questionCount);
-                            showToast(`Schwierigkeit auf „${difficultyLabels[value]}“ geändert — neue Runde gestartet.`);
-                          } else {
-                            setGame(createEmptyQuiz(questionCount, value));
-                          }
-                        }
-                      }}
-                      value={difficulty}
-                    >
-                      <option value="mixed">Zufällig (Alle Schwierigkeiten)</option>
-                      <option value="easy">Einfach</option>
-                      <option value="medium">Mittel</option>
-                      <option value="hard">Schwer</option>
-                    </select>
-                  </label>
-
-                  <label className="quiz-difficulty" htmlFor="quiz-mode">
-                    Spielmodus
-                    <select
-                      id="quiz-mode"
-                      onChange={(event) => {
-                        const value = event.currentTarget.value;
-                        if (value === "knockout" || value === "practice") {
-                          setMode(value);
-                          if (game.status === "playing" || game.status === "answered") {
-                            startRound(difficulty, questionCount);
-                            showToast(`Modus auf „${modeLabels[value]}“ geändert — neue Runde gestartet.`);
-                          } else {
-                            setGame(createEmptyQuiz(questionCount, difficulty));
-                          }
-                        }
-                      }}
-                      value={mode}
-                    >
-                      <option value="knockout">Zertifikat-Modus (2 / 3 / 5 Leben)</option>
-                      <option value="practice">Übungsmodus (unbegrenzte Fehler)</option>
-                    </select>
-                  </label>
-
-                  <label className="quiz-difficulty" htmlFor="quiz-size">
-                    Rundengröße
-                    <select
-                      id="quiz-size"
-                      onChange={(event) => {
-                        const nextSize = Number(event.currentTarget.value);
-                        if (roundSizeOptions.includes(nextSize as (typeof roundSizeOptions)[number])) {
-                          setQuestionCount(nextSize);
-                          if (game.status === "playing" || game.status === "answered") {
-                            startRound(difficulty, nextSize);
-                            showToast(`Rundengröße auf ${nextSize} Fragen geändert — neue Runde gestartet.`);
-                          } else {
-                            setGame(createEmptyQuiz(nextSize, difficulty));
-                          }
-                        }
-                      }}
-                      value={questionCount}
-                    >
-                      <option value={10}>10 Fragen</option>
-                      <option value={25}>25 Fragen</option>
-                      <option value={50}>50 Fragen</option>
-                      <option value={100}>100 Fragen</option>
-                    </select>
-                  </label>
+                <div className="quiz-training-choice-grid" role="group" aria-label="Trainingsschwierigkeit wählen">
+                  <button
+                    className="quiz-training-choice"
+                    onClick={() => startFreeTraining("easy")}
+                    type="button"
+                  >
+                    <strong>Leicht</strong>
+                    <span>Alle {questionBank.easy.length} leichten Fragen</span>
+                  </button>
+                  <button
+                    className="quiz-training-choice"
+                    onClick={() => startFreeTraining("medium")}
+                    type="button"
+                  >
+                    <strong>Mittel</strong>
+                    <span>Alle {questionBank.medium.length} mittleren Fragen</span>
+                  </button>
+                  <button
+                    className="quiz-training-choice"
+                    onClick={() => startFreeTraining("hard")}
+                    type="button"
+                  >
+                    <strong>Schwer</strong>
+                    <span>Alle {questionBank.hard.length} schweren Fragen</span>
+                  </button>
+                  <button
+                    className="quiz-training-choice is-mixed"
+                    onClick={() => startFreeTraining("mixed")}
+                    type="button"
+                  >
+                    <strong>Zufällig (Alle)</strong>
+                    <span>Alle {allQuestions.length} Fragen gemischt</span>
+                  </button>
                 </div>
 
                 <div className="quiz-modal-actions">
                   <button className="quiz-modal-secondary" onClick={() => setActiveModal("none")} type="button">
-                    Schließen
-                  </button>
-                  <button className="quiz-next" onClick={startQuiz} type="button">
-                    Runde starten
+                    Abbrechen
                   </button>
                 </div>
               </div>
