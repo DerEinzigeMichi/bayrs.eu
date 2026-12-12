@@ -2,20 +2,30 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://bayrs.eu/</loc>
+    <lastmod>2026-12-13</lastmod>
   </url>
   <url>
     <loc>https://bayrs.eu/about.html</loc>
+    <lastmod>2026-12-13</lastmod>
+  </url>
+  <url>
+    <loc>https://bayrs.eu/quiz.html</loc>
+    <lastmod>2026-12-13</lastmod>
   </url>
   <url>
     <loc>https://bayrs.eu/contact.html</loc>
+    <lastmod>2026-12-13</lastmod>
   </url>
   <url>
     <loc>https://bayrs.eu/impressum.html</loc>
+    <lastmod>2026-12-13</lastmod>
   </url>
   <url>
     <loc>https://bayrs.eu/datenschutz.html</loc>
+    <lastmod>2026-12-13</lastmod>
   </url>
   <url>
     <loc>https://bayrs.eu/nutzungsbedingungen.html</loc>
+    <lastmod>2026-12-13</lastmod>
   </url>
 </urlset>
