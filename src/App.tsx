@@ -177,10 +177,7 @@ function HomePage() {
                 <span>DSGVO-bewusst</span>
               </div>
               <div className="profile-hero-actions">
-                <a className="account-button cert-cta-link" href="./quiz.html">
-                  Zum Quiz &amp; Zertifikat ↗
-                </a>
-                <a className="quiz-modal-secondary cert-cta-link" href="./contact.html">
+                <a className="account-button cert-cta-link" href="./contact.html">
                   Kontakt aufnehmen
                 </a>
                 <a className="quiz-modal-secondary cert-cta-link" href="./about.html">
