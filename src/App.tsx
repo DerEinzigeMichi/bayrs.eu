@@ -218,9 +218,9 @@ function HomePage() {
             (25 Fragen), Silber (50 Fragen) oder Gold (100 Fragen) mit fairen Leben und 3 Jokern.
           </p>
           <div className="home-quiz-tiers">
-            <span>🥉 Bronze · 25 Fragen · 2 Leben</span>
-            <span>🥈 Silber · 50 Fragen · 3 Leben</span>
-            <span>🥇 Gold · 100 Fragen · 5 Leben</span>
+            <span>🥉 Bronze · 25 Fragen · 3 Leben</span>
+            <span>🥈 Silber · 50 Fragen · 5 Leben</span>
+            <span>🥇 Gold · 100 Fragen · 8 Leben</span>
           </div>
           <div className="quiz-teaser-actions">
             <a href="./quiz.html" className="account-button cert-cta-link">

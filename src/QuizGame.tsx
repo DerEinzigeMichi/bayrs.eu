@@ -45,10 +45,10 @@ interface QuizState {
 }
 
 const livesByDifficulty: Record<QuizDifficultySelection, number> = {
-  easy: 2,
-  medium: 3,
-  hard: 5,
-  mixed: 3,
+  easy: 3,
+  medium: 5,
+  hard: 8,
+  mixed: 5,
 };
 
 const tierChallenges: {
@@ -66,8 +66,8 @@ const tierChallenges: {
     label: "Bronze",
     difficulty: "easy",
     count: 25,
-    lives: 2,
-    subtitle: "25 Fragen · Einfach · 2 Leben",
+    lives: 3,
+    subtitle: "25 Fragen · Einfach · 3 Leben",
   },
   {
     tier: "silver",
@@ -75,8 +75,8 @@ const tierChallenges: {
     label: "Silber",
     difficulty: "medium",
     count: 50,
-    lives: 3,
-    subtitle: "50 Fragen · Mittel · 3 Leben",
+    lives: 5,
+    subtitle: "50 Fragen · Mittel · 5 Leben",
   },
   {
     tier: "gold",
@@ -84,8 +84,8 @@ const tierChallenges: {
     label: "Gold",
     difficulty: "hard",
     count: 100,
-    lives: 5,
-    subtitle: "100 Fragen · Schwer · 5 Leben",
+    lives: 8,
+    subtitle: "100 Fragen · Schwer · 8 Leben",
   },
 ];
 
@@ -755,9 +755,9 @@ export default function QuizGame({
     }
     setConfirmDialog({
       kicker: "NAME FESTLEGEN",
-      title: "Name endgültig speichern?",
-      message: `Möchtest du den Namen „${cleanedName}“ endgültig auf deinem Zertifikat festlegen? Danach kann er nicht mehr geändert werden.`,
-      confirmLabel: "Endgültig festlegen",
+      title: "Name dauerhaft speichern?",
+      message: `Bist du dir sicher, dass dein Zertifikat permanent mit dem Namen „${cleanedName}“ gespeichert werden soll? Danach kann der Name nicht mehr geändert werden.`,
+      confirmLabel: "Ja, permanent speichern",
       tone: "default",
       onConfirm: () => {
         setConfirmDialog(null);
@@ -1016,8 +1016,12 @@ export default function QuizGame({
             <div className="quiz-focus-right">
               {mode === "knockout" ? (
                 <span className="quiz-lives-badge" aria-label={`Noch ${game.livesLeft} von ${game.maxLives} Leben`}>
-                  {"❤️".repeat(game.livesLeft)}
-                  {"🤍".repeat(Math.max(0, game.maxLives - game.livesLeft))}
+                  <span className="quiz-lives-hearts" aria-hidden="true">
+                    {game.livesLeft > 3
+                      ? "❤️❤️❤️+"
+                      : `${"❤️".repeat(game.livesLeft)}${"🤍".repeat(Math.max(0, 3 - game.livesLeft))}`}
+                  </span>
+                  <span className="quiz-lives-count">({game.livesLeft} Leben)</span>
                 </span>
               ) : (
                 <span className="quiz-practice-score">✓ {game.score} richtig</span>
@@ -1248,7 +1252,7 @@ export default function QuizGame({
                 <span className="quiz-kicker">SPIELREGELN &amp; BEDIENUNG</span>
                 <h3 id="quiz-modal-title">So funktioniert das BAYRS-Quiz</h3>
                 <ul className="quiz-help-list">
-                  <li><strong>3 Zertifikat-Stufen:</strong> Bronze (25 Fragen · Einfach · 2 Leben), Silber (50 Fragen · Mittel · 3 Leben) und Gold (100 Fragen · Schwer · 5 Leben).</li>
+                  <li><strong>3 Zertifikat-Stufen:</strong> Bronze (25 Fragen · Einfach · 3 Leben), Silber (50 Fragen · Mittel · 5 Leben) und Gold (100 Fragen · Schwer · 8 Leben).</li>
                   <li><strong>3 Joker pro Runde:</strong> 1× falsche Antwort streichen, 1× Frage tauschen und 1× Hinweis anzeigen.</li>
                   <li><strong>Keine Wiederholungen:</strong> 600 lokale Fragen, komplett ohne externe API.</li>
                   <li><strong>Tastatur:</strong> Antworten mit <code>A</code>–<code>C</code> oder <code>1</code>–<code>3</code>, weiter mit <code>Enter</code>, Popup schließen mit <code>Esc</code>.</li>

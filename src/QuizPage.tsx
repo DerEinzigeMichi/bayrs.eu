@@ -83,17 +83,17 @@ export default function QuizPage() {
               <article className="quiz-public-tier is-bronze">
                 <span className="quiz-public-badge">🥉 BRONZE</span>
                 <h2>25 Fragen · Einfach</h2>
-                <p>Perfekt zum Einstieg: 2 Leben, alle 3 Joker und dein eigenes Bronze-Zertifikat.</p>
+                <p>Perfekt zum Einstieg: 3 Leben, alle 3 Joker und dein eigenes Bronze-Zertifikat.</p>
               </article>
               <article className="quiz-public-tier is-silver">
                 <span className="quiz-public-badge">🥈 SILBER</span>
                 <h2>50 Fragen · Mittel</h2>
-                <p>Für Fortgeschrittene: 3 Leben, 3 Joker und dein persönliches Silber-Zertifikat.</p>
+                <p>Für Fortgeschrittene: 5 Leben, 3 Joker und dein persönliches Silber-Zertifikat.</p>
               </article>
               <article className="quiz-public-tier is-gold">
                 <span className="quiz-public-badge">🥇 GOLD</span>
                 <h2>100 Fragen · Schwer</h2>
-                <p>Die Meister-Challenge: 5 Leben, 3 Joker und das Gold-Zertifikat.</p>
+                <p>Die Meister-Challenge: 8 Leben, 3 Joker und das Gold-Zertifikat.</p>
               </article>
             </div>
 

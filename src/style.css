@@ -549,12 +549,24 @@ button { font: inherit; }
 .quiz-tier-card > span { color: var(--muted); font-size: 12.5px; line-height: 1.45; }
 .quiz-tier-card > small { color: #67e8f9; font: 650 11px var(--mono); }
 .quiz-lives-badge {
-  padding: 3px 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  padding: 5px 11px;
   border: 1px solid rgba(251, 113, 133, 0.36);
   border-radius: 999px;
   background: rgba(251, 113, 133, 0.12);
   font-size: 12px;
+}
+.quiz-lives-hearts {
   letter-spacing: 1px;
+  line-height: 1;
+}
+.quiz-lives-count {
+  color: #fecdd3;
+  font: 650 11px/1 var(--mono);
+  letter-spacing: .02em;
 }
 .quiz-question-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
 .quiz-jokers { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -914,6 +926,10 @@ button { font: inherit; }
 .account-panel p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.7; }
 .account-provider-list { display: grid; gap: 10px; }
 .account-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   min-height: 48px;
   padding: 0 22px;
   border: 0;
