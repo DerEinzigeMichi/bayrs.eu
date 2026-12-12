@@ -810,6 +810,10 @@ button { font: inherit; }
 .contact-action-row { position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 24px; }
 .contact-page .contact-link { font-size: 16px; margin-top: 0; }
 .copy-email-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   min-height: 46px;
   padding: 0 18px;
   border: 1px solid rgba(56, 189, 248, 0.28);
@@ -1222,7 +1226,7 @@ button { font: inherit; }
 .quiz-help-list { display: grid; gap: 10px; margin: 0; padding-left: 18px; color: #d6e4f5; font-size: 13px; line-height: 1.6; }
 .quiz-help-list code { padding: 2px 6px; border-radius: 6px; background: rgba(34, 211, 238, 0.14); color: #a5f3fc; font-family: var(--mono); font-size: 11px; }
 .quiz-modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 4px; }
-.quiz-modal-secondary { min-height: 44px; padding: 0 20px; border: 1px solid rgba(103, 232, 249, 0.28); border-radius: 999px; background: rgba(7, 16, 36, 0.6); color: #e0f2fe; font: 600 13px var(--display); cursor: pointer; transition: background-color .18s ease, border-color .18s ease; }
+.quiz-modal-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 20px; border: 1px solid rgba(103, 232, 249, 0.28); border-radius: 999px; background: rgba(7, 16, 36, 0.6); color: #e0f2fe; font: 600 13px var(--display); cursor: pointer; transition: background-color .18s ease, border-color .18s ease; }
 .quiz-modal-secondary:hover:not(:disabled) { border-color: rgba(103, 232, 249, 0.6); background: rgba(19, 44, 92, 0.85); }
 .quiz-modal-secondary:disabled { opacity: .6; cursor: wait; }
 .quiz-cert-controls input { width: 100%; min-height: 44px; padding: 0 14px; border: 1px solid rgba(56, 189, 248, 0.34); border-radius: 12px; background: rgba(7, 16, 36, 0.72); color: #f8fafc; font: 500 14px var(--display); }
@@ -1510,7 +1514,7 @@ button { font: inherit; }
 .cert-lookup-panel h2 { margin: 8px 0 6px; font-size: 22px; letter-spacing: -.03em; color: #f8fafc; }
 .cert-lookup-panel p { margin: 0; color: var(--muted); font-size: 14px; }
 .cert-cta-wrap { display: flex; justify-content: flex-end; }
-.cert-cta-link { display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; }
+.cert-cta-link { display: inline-flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; }
 
 @media print {
   @page { size: A4 landscape; margin: 0; }

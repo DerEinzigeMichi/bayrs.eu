@@ -27,9 +27,9 @@ function Header({ currentPage }: { currentPage: string }) {
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const links = [
     { href: "./", label: "Startseite", page: "home", className: "nav-home" },
-    { href: "./quiz.html", label: "Quiz", page: "quiz" },
     { href: "./about.html", label: "Über mich", page: "about" },
     { href: "./contact.html", label: "Kontakt", page: "contact" },
+    { href: "./quiz.html", label: "Quiz", page: "quiz" },
     { href: "./konto.html", label: "Konto", page: "account" },
   ];
 
@@ -166,7 +166,6 @@ function HomePage() {
                   </span>
                   <h1>Michael Bayr</h1>
                 </div>
-                <span className="profile-brand-chip">bayrs<span>.</span></span>
               </div>
               <p className="profile-role">
                 IT-Student · Fokus auf moderne Webentwicklung, IT-Sicherheit &amp; datensparsame Web-Apps
