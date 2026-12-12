@@ -314,7 +314,9 @@ export default function QuizGame({ user }: { user: User }) {
   const activeCount = game.questions.length || questionCount;
   const completedCount = game.status === "won"
     ? activeCount
-    : game.stageResults.filter((result) => result !== null).length;
+    : mode === "knockout"
+      ? game.score
+      : game.stageResults.filter((result) => result !== null).length;
   const progressPercent = Math.round((completedCount / activeCount) * 100);
   const earnedTier =
     game.status === "won" ? resolveEarnedTier(difficulty, activeCount, mode) : null;
@@ -443,27 +445,37 @@ export default function QuizGame({ user }: { user: User }) {
     }));
   }
 
+  const drawReplacementQuestion = useCallback(
+    (selection: QuizDifficultySelection, usedPrompts: Set<string>): QuizQuestion | null => {
+      const deck = deckRef.current[selection];
+      const replacementIndex = deck.findIndex((item) => !usedPrompts.has(item.prompt));
+      let replacement: QuizQuestion | undefined;
+
+      if (replacementIndex >= 0) {
+        replacement = deck[replacementIndex];
+        const nextDeck = [...deck.slice(0, replacementIndex), ...deck.slice(replacementIndex + 1)];
+        deckRef.current[selection] = nextDeck;
+        setRemainingInDeck(
+          nextDeck.length === 0 ? getPoolForSelection(selection).length : nextDeck.length,
+        );
+      } else {
+        const candidates = shuffleItems(
+          getPoolForSelection(selection).filter((item) => !usedPrompts.has(item.prompt)),
+        );
+        replacement = candidates[0] ?? shuffleItems(getPoolForSelection(selection))[0];
+      }
+
+      return replacement ? shuffleAnswers(replacement) : null;
+    },
+    [],
+  );
+
   function useSwapJoker() {
     if (game.status !== "playing" || game.swapUsed || !question) return;
     const usedPrompts = new Set(game.questions.map((item) => item.prompt));
-    let deck = deckRef.current[difficulty];
-    let replacementIndex = deck.findIndex((item) => !usedPrompts.has(item.prompt));
-    let replacement: QuizQuestion | undefined;
+    const freshQuestion = drawReplacementQuestion(difficulty, usedPrompts);
+    if (!freshQuestion) return;
 
-    if (replacementIndex >= 0) {
-      replacement = deck[replacementIndex];
-      const nextDeck = [...deck.slice(0, replacementIndex), ...deck.slice(replacementIndex + 1)];
-      deckRef.current[difficulty] = nextDeck;
-      setRemainingInDeck(nextDeck.length === 0 ? getPoolForSelection(difficulty).length : nextDeck.length);
-    } else {
-      const candidates = shuffleItems(
-        getPoolForSelection(difficulty).filter((item) => !usedPrompts.has(item.prompt)),
-      );
-      replacement = candidates[0] ?? shuffleItems(getPoolForSelection(difficulty))[0];
-    }
-
-    if (!replacement) return;
-    const freshQuestion = shuffleAnswers(replacement);
     setGame((current) => {
       const nextQuestions = [...current.questions];
       nextQuestions[current.questionIndex] = freshQuestion;
@@ -498,15 +510,18 @@ export default function QuizGame({ user }: { user: User }) {
       const nextStreak = isCorrect ? current.streak + 1 : 0;
       const nextLives =
         !isCorrect && mode === "knockout" ? Math.max(0, current.livesLeft - 1) : current.livesLeft;
+      const outOfLives = !isCorrect && mode === "knockout" && nextLives === 0;
+      const keepStageForRetry = !isCorrect && mode === "knockout" && nextLives > 0;
       const nextResults = [...current.stageResults];
-      nextResults[current.questionIndex] = isCorrect ? "correct" : "incorrect";
+      if (!keepStageForRetry) {
+        nextResults[current.questionIndex] = isCorrect ? "correct" : "incorrect";
+      }
 
       setPlayedTotal((count) => count + 1);
       if (nextScore > bestScore) {
         setBestScore(nextScore);
       }
 
-      const outOfLives = !isCorrect && mode === "knockout" && nextLives === 0;
       const nextStatus: QuizStatus = outOfLives ? "lost" : "answered";
       if (nextStatus === "lost") {
         setActiveModal("result");
@@ -573,6 +588,23 @@ export default function QuizGame({ user }: { user: User }) {
   const continueQuiz = useCallback(() => {
     setGame((current) => {
       if (current.status !== "answered") return current;
+      if (mode === "knockout" && current.lastAnswerCorrect === false) {
+        const usedPrompts = new Set(current.questions.map((item) => item.prompt));
+        const freshQuestion = drawReplacementQuestion(difficulty, usedPrompts);
+        if (!freshQuestion) return current;
+        const nextQuestions = [...current.questions];
+        nextQuestions[current.questionIndex] = freshQuestion;
+        return {
+          ...current,
+          questions: nextQuestions,
+          selectedAnswer: null,
+          lastAnswerCorrect: null,
+          eliminatedIndices: [],
+          showHint: false,
+          status: "playing",
+        };
+      }
+
       const nextIndex = current.questionIndex + 1;
       if (nextIndex === current.questions.length) {
         const completedTier = resolveEarnedTier(difficulty, current.questions.length, mode);
@@ -604,7 +636,7 @@ export default function QuizGame({ user }: { user: User }) {
         status: "playing",
       };
     });
-  }, [awardCertificateForTier, difficulty, mode, triggerConfetti]);
+  }, [awardCertificateForTier, difficulty, drawReplacementQuestion, mode, triggerConfetti]);
 
   async function executeSaveCertificateName(cleanedName: string) {
     if (!savedCertificate || savedCertificate.nameLocked || savingCertName) return;
@@ -970,7 +1002,10 @@ export default function QuizGame({ user }: { user: User }) {
             {game.status === "answered" && !game.lastAnswerCorrect && (
               <p className="quiz-feedback is-incorrect" role="status">
                 <span>
-                  Leider falsch. Die richtige Antwort ist: <strong>{question.answers[question.correctAnswer]}</strong>
+                  {mode === "knockout"
+                    ? `1 Leben verloren (noch ${game.livesLeft} übrig) — nächste Frage für Stufe ${game.questionIndex + 1}. Die richtige Antwort war: `
+                    : "Leider falsch. Die richtige Antwort ist: "}
+                  <strong>{question.answers[question.correctAnswer]}</strong>
                 </span>
                 <span className="quiz-explanation">💡 {getQuestionExplanation(question)}</span>
               </p>
@@ -988,7 +1023,11 @@ export default function QuizGame({ user }: { user: User }) {
               <span className="quiz-hint">Tastatur: A–C oder 1–3 · Enter für Weiter</span>
               {game.status === "answered" && (
                 <button className="quiz-next" onClick={continueQuiz} type="button">
-                  {game.questionIndex + 1 === activeCount ? "Ergebnis anzeigen" : "Nächste Frage"}
+                  {mode === "knockout" && !game.lastAnswerCorrect
+                    ? `Neue Frage (Stufe ${game.questionIndex + 1})`
+                    : game.questionIndex + 1 === activeCount
+                      ? "Ergebnis anzeigen"
+                      : "Nächste Frage"}
                 </button>
               )}
             </div>
