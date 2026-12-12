@@ -276,6 +276,17 @@ export default function QuizGame({ user }: { user: User }) {
       const defaultName = getDefaultUserDisplayName(user);
       if (defaultName) setCertificateName(defaultName);
     }
+
+    if (stored) {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("cert") === "open") {
+        setActiveModal("certificate");
+        params.delete("cert");
+        const nextSearch = params.toString();
+        const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ""}${window.location.hash}`;
+        window.history.replaceState(null, "", nextUrl);
+      }
+    }
   }, [user]);
 
   useEffect(() => {
@@ -791,7 +802,7 @@ export default function QuizGame({ user }: { user: User }) {
                 type="button"
               >
                 <span aria-hidden="true">🏆</span>
-                <span>Zertifikat</span>
+                <span>{savedCertificate.nameLocked ? "Mein Zertifikat" : "Zertifikat abholen"}</span>
               </button>
             )}
             <button

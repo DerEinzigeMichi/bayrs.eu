@@ -335,7 +335,7 @@ export default function AuthPage() {
     <div className="inner-page">
       <section className="account-page">
         {!session && (
-          <div className="account-heading" data-reveal>
+          <div className="account-heading">
             <span className="section-label">BAYRS / KONTO &amp; ANMELDUNG</span>
             <h1>Dein <span>Konto.</span></h1>
             <p>
@@ -345,17 +345,17 @@ export default function AuthPage() {
           </div>
         )}
         {supabaseConfigMissing ? (
-          <div className="account-notice" data-reveal role="status">
+          <div className="account-notice" role="status">
             <strong>Anmeldung noch nicht eingerichtet</strong>
             <p>Die Anmeldung ist deaktiviert; es werden keine Login-Daten übertragen.</p>
           </div>
         ) : accountDeleted ? (
-          <div className="account-notice" data-reveal role="status">
+          <div className="account-notice" role="status">
             {notice || "Das BAYRS-Konto wurde gelöscht."}
           </div>
         ) : session ? (
           <div className="account-member-content">
-            <div className="account-member-bar" data-reveal>
+            <div className="account-member-bar">
               <div>
                 <span className="account-member-label">KONTO-ÜBERSICHT</span>
                 <p>Angemeldet als <strong>{session.user.email}</strong></p>
@@ -375,20 +375,28 @@ export default function AuthPage() {
 
             <div className="account-panel account-hub-card">
               <div>
-                <span className="account-panel-label">BAYRS QUIZ &amp; ZERTIFIKAT</span>
+                <span className="account-panel-label">BAYRS QUIZ</span>
                 <h2>Bereit für die nächste Runde?</h2>
                 <p>
                   {savedCertificate && savedTierMeta
-                    ? `Dein aktuelles ${savedTierMeta.label}-Zertifikat (${savedCertificate.id}) ist sicher in deinem Konto gespeichert. Im Quiz-Bereich kannst du es öffnen, exportieren oder auf die nächste Stufe spielen.`
+                    ? `Dein aktuelles ${savedTierMeta.label}-Zertifikat (${savedCertificate.id}) ist sicher in deinem Konto gespeichert.`
                     : "Starte direkt ins BAYRS-Quiz mit Bronze (25 Fragen), Silber (50 Fragen) oder Gold (100 Fragen) — inklusive Leben und 3 Jokern."}
                 </p>
               </div>
               <div className="account-hub-actions">
+                {savedCertificate && savedTierMeta && (
+                  <a className="quiz-cert-chip" href="./quiz.html?cert=open">
+                    <span aria-hidden="true">🏆</span>
+                    <span>
+                      {savedCertificate.nameLocked
+                        ? `Mein ${savedTierMeta.label}-Zertifikat öffnen`
+                        : `${savedTierMeta.label}-Zertifikat abholen`}
+                    </span>
+                    <span aria-hidden="true">↗</span>
+                  </a>
+                )}
                 <a className="account-button cert-cta-link" href="./quiz.html">
                   Zum BAYRS-Quiz ↗
-                </a>
-                <a className="quiz-modal-secondary cert-cta-link" href="./zertifikat.html">
-                  Muster-Zertifikat ansehen
                 </a>
               </div>
             </div>
@@ -414,7 +422,7 @@ export default function AuthPage() {
             </details>
           </div>
         ) : (
-          <div className="account-login-layout" data-reveal>
+          <div className="account-login-layout">
             <div className="account-panel account-login-panel">
               <div>
                 <span className="account-panel-label">DEIN ZUGANG</span>
@@ -447,25 +455,6 @@ export default function AuthPage() {
               )}
               <p className="account-provider-note">Sichere Anmeldung über OAuth · Kein BAYRS-Passwort</p>
             </div>
-
-            <aside className="account-panel account-cert-teaser" aria-label="Das BAYRS-Meister-Zertifikat">
-              <div>
-                <span className="account-panel-label">🏆 BELOHNUNG · 100 / 100 SCHWER</span>
-                <h2>Das BAYRS-Zertifikat</h2>
-                <p>
-                  Wer alle 100 schweren Fragen aus 600 Wissensfragen fehlerfrei meistert, schaltet
-                  sein persönliches Zertifikat frei — 100 % kostenlos.
-                </p>
-              </div>
-              <ul className="account-cert-perks">
-                <li><strong>Kryptografisch verifiziert:</strong> Digitale ECDSA-Signatur &amp; persönliche Zertifikat-ID</li>
-                <li><strong>Gründer-Signatur &amp; Siegel:</strong> Hochauflösender PNG- &amp; A4-PDF-Export</li>
-                <li><strong>LinkedIn-Integration:</strong> Direkt zum Profil hinzufügen oder als Beitrag teilen</li>
-              </ul>
-              <a className="account-button secondary cert-teaser-link" href="./zertifikat.html">
-                Muster-Zertifikat ansehen <span aria-hidden="true">↗</span>
-              </a>
-            </aside>
           </div>
         )}
         {notice && !accountDeleted && <p className="account-status" role="status">{notice}</p>}

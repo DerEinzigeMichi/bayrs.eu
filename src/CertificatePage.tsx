@@ -91,7 +91,7 @@ export default function CertificatePage() {
   return (
     <div className="inner-page">
       <section className="cert-page">
-        <div className="cert-page-header" data-reveal>
+        <div className="cert-page-header">
           <span className="section-label">BAYRS / ZERTIFIKAT</span>
           <h1>
             Meisterhafte <span>Leistung.</span>
@@ -160,7 +160,7 @@ export default function CertificatePage() {
           )}
         </div>
 
-        <div className="cert-lookup-panel" data-reveal>
+        <div className="cert-lookup-panel">
           <div>
             <span className="account-panel-label">MITGLIEDERBEREICH</span>
             <h2>Dein eigenes Zertifikat abrufen</h2>

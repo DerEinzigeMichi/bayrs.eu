@@ -8,7 +8,7 @@ import michaelPortrait from "./assets/michael-bayr.jpg";
 const profileHighlights = [
   {
     kicker: "AUSBILDUNG & FOKUS",
-    title: "IT-Student (Nähe Wien)",
+    title: "IT-Schüler (Nähe Wien)",
     text: "Ich beschäftige mich mit moderner Webentwicklung, IT-Sicherheit, sauberer Code-Struktur und datensparsamen Online-Lösungen.",
     tags: ["TypeScript", "React", "Web Security", "Datenschutz"],
   },
@@ -162,13 +162,13 @@ function HomePage() {
               <div className="profile-headline-row">
                 <div>
                   <span className="eyebrow">
-                    <span className="status-dot" aria-hidden="true" /> IT-STUDENT · NÄHE WIEN, ÖSTERREICH
+                    <span className="status-dot" aria-hidden="true" /> IT-SCHÜLER · NÄHE WIEN, ÖSTERREICH
                   </span>
                   <h1>Michael Bayr</h1>
                 </div>
               </div>
               <p className="profile-role">
-                IT-Student · Fokus auf moderne Webentwicklung, IT-Sicherheit &amp; datensparsame Web-Apps
+                IT-Schüler · Fokus auf moderne Webentwicklung, IT-Sicherheit &amp; datensparsame Web-Apps
               </p>
               <div className="profile-tag-row" aria-label="Themenbereiche">
                 <span>TypeScript &amp; React</span>
@@ -252,9 +252,9 @@ function HomePage() {
 function AboutPage() {
   const aboutCards = [
     {
-      kicker: "STUDIUM & FOKUS",
-      title: "IT-Studium & Web-Praxis",
-      text: "Im Studium und in eigenen Projekten beschäftige ich mich vor allem mit moderner Webentwicklung, TypeScript, React und sauber strukturierten Schnittstellen.",
+      kicker: "AUSBILDUNG & FOKUS",
+      title: "IT-Ausbildung & Web-Praxis",
+      text: "In meiner IT-Ausbildung und in eigenen Projekten beschäftige ich mich vor allem mit moderner Webentwicklung, TypeScript, React und sauber strukturierten Schnittstellen.",
       tags: ["TypeScript", "React", "Vite", "Clean Code"],
     },
     {
@@ -286,7 +286,7 @@ function AboutPage() {
             Michael Bayr<span className="highlight">.</span>
           </h1>
           <p>
-            Ich bin Michael, IT-Student aus Stockerau bei Wien. Auf bayrs.eu verbinde ich mein
+            Ich bin Michael, IT-Schüler aus Stockerau bei Wien. Auf bayrs.eu verbinde ich mein
             persönliches Profil mit konkreten Projekten rund um Webentwicklung, IT-Sicherheit und
             einem eigenen Wissensquiz.
           </p>
@@ -370,7 +370,7 @@ function ContactPage() {
 function ImprintPage() {
   return (
     <div className="inner-page">
-      <section className="legal-page" data-reveal>
+      <section className="legal-page">
         <span className="section-label">INFORMATIONEN</span>
         <h1>Impressum</h1>
         <div className="legal-copy">
@@ -389,7 +389,7 @@ function ImprintPage() {
 function TermsPage() {
   return (
     <div className="inner-page">
-      <section className="legal-page" data-reveal>
+      <section className="legal-page">
         <span className="section-label">INFORMATIONEN</span>
         <h1>Nutzungsbedingungen</h1>
         <div className="legal-copy">
@@ -487,7 +487,7 @@ function TermsPage() {
 function PrivacyPage() {
   return (
     <div className="inner-page">
-      <section className="legal-page" data-reveal>
+      <section className="legal-page">
         <span className="section-label">INFORMATIONEN</span>
         <h1>Datenschutz</h1>
         <div className="legal-copy">
@@ -804,7 +804,7 @@ function App() {
           }
         });
       },
-      { threshold: 0.12 },
+      { threshold: 0 },
     );
     revealItems.forEach((item) => observer.observe(item));
 

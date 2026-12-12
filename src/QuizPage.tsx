@@ -48,7 +48,7 @@ export default function QuizPage() {
           </div>
         ) : session ? (
           <div className="account-member-content">
-            <div className="account-member-bar" data-reveal>
+            <div className="account-member-bar">
               <div>
                 <span className="account-member-label">ANGEMELDET</span>
                 <p>
@@ -64,7 +64,7 @@ export default function QuizPage() {
             <QuizGame user={session.user} />
           </div>
         ) : (
-          <div className="quiz-public-shell" data-reveal>
+          <div className="quiz-public-shell">
             <div className="account-heading">
               <span className="section-label">BAYRS / ALLGEMEINWISSEN-QUIZ</span>
               <h1>
