@@ -75,6 +75,8 @@ export const certificateTierInfo: Record<
 };
 
 const STORAGE_PREFIX = "bayrs-certificate-";
+const MULTI_STORAGE_PREFIX = "bayrs-certificates-";
+export type StoredCertificatesMap = Partial<Record<CertificateTier, BayrsCertificate>>;
 const DEFAULT_CERT_VERIFY_PUBLIC_KEY_JWK =
   '{"key_ops":["verify"],"ext":true,"kty":"EC","x":"n3d-FFhAdO18K1-uqqDlAZYcgNrTzMOGNoH_bwh2I2I","y":"ruHvtfRygKiDqfkEoCzJO6124nduB11uYnVcOGZuZ6I","crv":"P-256"}';
 const CERT_VERIFY_PUBLIC_KEY_JWK =
@@ -136,10 +138,14 @@ export function getTodayIsoDate(): string {
   return `${year}-${month}-${day}`;
 }
 
-export function generateCertificateId(userId: string, issuedAt: string): string {
+export function generateCertificateId(
+  userId: string,
+  issuedAt: string,
+  tier: CertificateTier = "gold",
+): string {
   const year = issuedAt.slice(0, 4) || String(new Date().getFullYear());
   let hash = 2166136261;
-  const seed = `${userId}:${issuedAt}:bayrs-100`;
+  const seed = tier === "gold" ? `${userId}:${issuedAt}:bayrs-100` : `${userId}:${issuedAt}:bayrs-${tier}`;
   for (let i = 0; i < seed.length; i += 1) {
     hash ^= seed.charCodeAt(i);
     hash = Math.imul(hash, 16777619);
@@ -148,25 +154,135 @@ export function generateCertificateId(userId: string, issuedAt: string): string 
   return `BAYRS-${year}-${suffix}`;
 }
 
-export function loadStoredCertificate(user: User | null): BayrsCertificate | null {
-  if (!user) return null;
+export function getHighestStoredCertificate(
+  certs: StoredCertificatesMap,
+): BayrsCertificate | null {
+  return certs.gold ?? certs.silver ?? certs.bronze ?? null;
+}
 
-  const metaCert = user.user_metadata?.bayrs_certificate;
-  if (isValidCertificate(metaCert)) {
-    return metaCert;
-  }
+export function loadStoredCertificates(user: User | null): StoredCertificatesMap {
+  if (!user) return {};
+  const result: StoredCertificatesMap = {};
+
+  const mergeEntry = (candidate: unknown) => {
+    if (!isValidCertificate(candidate)) return;
+    const tier = getCertificateTier(candidate);
+    const existing = result[tier];
+    if (!existing || (!existing.signature && candidate.signature)) {
+      result[tier] = { ...candidate, tier };
+    }
+  };
 
   try {
-    const raw = window.localStorage.getItem(`${STORAGE_PREFIX}${user.id}`);
-    if (raw) {
-      const parsed: unknown = JSON.parse(raw);
-      if (isValidCertificate(parsed)) return parsed;
+    const rawMulti = window.localStorage.getItem(`${MULTI_STORAGE_PREFIX}${user.id}`);
+    if (rawMulti) {
+      const parsed: unknown = JSON.parse(rawMulti);
+      if (typeof parsed === "object" && parsed !== null) {
+        const record = parsed as Record<string, unknown>;
+        mergeEntry(record.bronze);
+        mergeEntry(record.silver);
+        mergeEntry(record.gold);
+      }
     }
   } catch {
     // Ignore storage access errors
   }
 
-  return null;
+  try {
+    const rawSingle = window.localStorage.getItem(`${STORAGE_PREFIX}${user.id}`);
+    if (rawSingle) {
+      mergeEntry(JSON.parse(rawSingle));
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+
+  const metaMulti = user.user_metadata?.bayrs_certificates;
+  if (typeof metaMulti === "object" && metaMulti !== null) {
+    const record = metaMulti as Record<string, unknown>;
+    mergeEntry(record.bronze);
+    mergeEntry(record.silver);
+    mergeEntry(record.gold);
+  }
+
+  mergeEntry(user.user_metadata?.bayrs_certificate);
+  return result;
+}
+
+export function loadStoredCertificate(user: User | null): BayrsCertificate | null {
+  return getHighestStoredCertificate(loadStoredCertificates(user));
+}
+
+export async function persistCertificateForTier(
+  user: User | null,
+  cert: BayrsCertificate,
+  existingMap: StoredCertificatesMap,
+): Promise<{ nextMap: StoredCertificatesMap; syncedToCloud: boolean }> {
+  const tier = getCertificateTier(cert);
+  const nextMap: StoredCertificatesMap = {
+    ...existingMap,
+    [tier]: { ...cert, tier },
+  };
+  if (!user) return { nextMap, syncedToCloud: false };
+
+  try {
+    window.localStorage.setItem(`${MULTI_STORAGE_PREFIX}${user.id}`, JSON.stringify(nextMap));
+    window.localStorage.setItem(`${STORAGE_PREFIX}${user.id}`, JSON.stringify(nextMap[tier]));
+  } catch {
+    // Ignore storage quota or private browsing errors
+  }
+
+  if (!supabase) return { nextMap, syncedToCloud: false };
+  try {
+    const { error } = await supabase.auth.updateUser({
+      data: {
+        bayrs_certificates: nextMap,
+        bayrs_certificate: nextMap[tier],
+      },
+    });
+    return { nextMap, syncedToCloud: !error };
+  } catch {
+    return { nextMap, syncedToCloud: false };
+  }
+}
+
+export async function removeStoredCertificateForTier(
+  user: User | null,
+  tier: CertificateTier,
+  existingMap: StoredCertificatesMap,
+): Promise<{ nextMap: StoredCertificatesMap; syncedToCloud: boolean }> {
+  const nextMap: StoredCertificatesMap = { ...existingMap };
+  delete nextMap[tier];
+  const fallbackCert = getHighestStoredCertificate(nextMap);
+  if (!user) return { nextMap, syncedToCloud: false };
+
+  try {
+    if (Object.keys(nextMap).length === 0) {
+      window.localStorage.removeItem(`${MULTI_STORAGE_PREFIX}${user.id}`);
+    } else {
+      window.localStorage.setItem(`${MULTI_STORAGE_PREFIX}${user.id}`, JSON.stringify(nextMap));
+    }
+    if (fallbackCert) {
+      window.localStorage.setItem(`${STORAGE_PREFIX}${user.id}`, JSON.stringify(fallbackCert));
+    } else {
+      window.localStorage.removeItem(`${STORAGE_PREFIX}${user.id}`);
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+
+  if (!supabase) return { nextMap, syncedToCloud: false };
+  try {
+    const { error } = await supabase.auth.updateUser({
+      data: {
+        bayrs_certificates: nextMap,
+        bayrs_certificate: fallbackCert,
+      },
+    });
+    return { nextMap, syncedToCloud: !error };
+  } catch {
+    return { nextMap, syncedToCloud: false };
+  }
 }
 
 export async function persistCertificate(

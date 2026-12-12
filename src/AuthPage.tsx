@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { FunctionsHttpError, type Provider, type Session } from "@supabase/supabase-js";
-import { certificateTierInfo, getCertificateTier, loadStoredCertificate } from "./certificates";
+import {
+  certificateTierInfo,
+  loadStoredCertificates,
+  type CertificateTier,
+} from "./certificates";
 import ConfirmModal from "./ConfirmModal";
 import { githubAuthEnabled, googleAuthEnabled, supabase, supabaseConfigMissing } from "./supabase";
 
@@ -326,10 +330,15 @@ export default function AuthPage() {
     }
   }
 
-  const savedCertificate = session ? loadStoredCertificate(session.user) : null;
-  const savedTierMeta = savedCertificate
-    ? certificateTierInfo[getCertificateTier(savedCertificate)]
-    : null;
+  const savedCertificates = session ? loadStoredCertificates(session.user) : {};
+  const earnedCertEntries = (["gold", "silver", "bronze"] as CertificateTier[])
+    .filter((tier) => Boolean(savedCertificates[tier]))
+    .map((tier) => ({
+      tier,
+      cert: savedCertificates[tier]!,
+      meta: certificateTierInfo[tier],
+      icon: tier === "gold" ? "🥇" : tier === "silver" ? "🥈" : "🥉",
+    }));
 
   return (
     <div className="inner-page">
@@ -378,23 +387,23 @@ export default function AuthPage() {
                 <span className="account-panel-label">BAYRS QUIZ</span>
                 <h2>Bereit für die nächste Runde?</h2>
                 <p>
-                  {savedCertificate && savedTierMeta
-                    ? `Dein aktuelles ${savedTierMeta.label}-Zertifikat (${savedCertificate.id}) ist sicher in deinem Konto gespeichert.`
+                  {earnedCertEntries.length > 0
+                    ? `In deinem Konto ${earnedCertEntries.length === 1 ? "ist dein" : `sind ${earnedCertEntries.length}`} BAYRS-${earnedCertEntries.length === 1 ? "Zertifikat" : "Zertifikate"} sicher gespeichert.`
                     : "Starte direkt ins BAYRS-Quiz mit Bronze (25 Fragen), Silber (50 Fragen) oder Gold (100 Fragen) — inklusive Leben und 3 Jokern."}
                 </p>
               </div>
               <div className="account-hub-actions">
-                {savedCertificate && savedTierMeta && (
-                  <a className="quiz-cert-chip" href="./quiz.html?cert=open">
-                    <span aria-hidden="true">🏆</span>
+                {earnedCertEntries.map(({ tier, cert, meta, icon }) => (
+                  <a className="quiz-cert-chip" href={`./quiz.html?cert=${tier}`} key={tier}>
+                    <span aria-hidden="true">{icon}</span>
                     <span>
-                      {savedCertificate.nameLocked
-                        ? `Mein ${savedTierMeta.label}-Zertifikat öffnen`
-                        : `${savedTierMeta.label}-Zertifikat abholen`}
+                      {cert.nameLocked
+                        ? `${meta.label}-Zertifikat öffnen`
+                        : `${meta.label}-Zertifikat abholen`}
                     </span>
                     <span aria-hidden="true">↗</span>
                   </a>
-                )}
+                ))}
                 <a className="account-button cert-cta-link" href="./quiz.html">
                   Zum BAYRS-Quiz ↗
                 </a>
