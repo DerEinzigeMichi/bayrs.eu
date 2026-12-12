@@ -264,7 +264,7 @@ export default function QuizGame({
   }, []);
 
   const earnedCertTiers = useMemo<CertificateTier[]>(() => {
-    const order: CertificateTier[] = ["gold", "silver", "bronze"];
+    const order: CertificateTier[] = ["bronze", "silver", "gold"];
     return order.filter((tier) => Boolean(savedCertificates[tier]));
   }, [savedCertificates]);
 

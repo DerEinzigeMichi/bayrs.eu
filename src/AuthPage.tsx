@@ -331,7 +331,7 @@ export default function AuthPage() {
   }
 
   const savedCertificates = session ? loadStoredCertificates(session.user) : {};
-  const earnedCertEntries = (["gold", "silver", "bronze"] as CertificateTier[])
+  const earnedCertEntries = (["bronze", "silver", "gold"] as CertificateTier[])
     .filter((tier) => Boolean(savedCertificates[tier]))
     .map((tier) => ({
       tier,
