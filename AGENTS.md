@@ -1,5 +1,5 @@
 ---
-description: Verbindliche Leitplanken für Recht, Datenschutz, Nutzungsbedingungen, Sicherheit und Kosten im Projekt bayrs.eu.
+description: Verbindliche Leitplanken für Recht, Datenschutz, Nutzungsbedingungen, Sicherheit, Kosten und Pflicht-Tests vor dem Push im Projekt bayrs.eu.
 ---
 
 # BAYRS — Verbindliche Projekt-Leitplanken
@@ -20,3 +20,9 @@ description: Verbindliche Leitplanken für Recht, Datenschutz, Nutzungsbedingung
 - Niemals Private Keys, OAuth-Secrets, SMTP-Passwörter, Service-Role-Keys oder `.env.local`-Werte in Git, Chats oder `VITE_`-Variablen speichern.
 - Lokale Übergabedateien (`BAYRS_HANDOFF_*.md`) niemals ins öffentliche Repository committen oder pushen.
 - Geteilte Zertifikat-Links auf `zertifikat.html` bleiben `noindex, nofollow` + `no-referrer`; unsignierte oder manipulierte Links dürfen niemals als „verifiziert“ dargestellt werden.
+
+## 4. Pflicht-Tests vor jedem Commit & Push (keine ungetesteten Bugs pushen)
+- Niemals blind oder ungetestet committen oder pushen; jede Änderung an Logik, Daten, UI oder Konfiguration muss vor dem Push nachvollziehbar getestet werden.
+- Bei jeder Änderung an Spiellogik, Zustandsübergängen, Berechnungen, Datenpools (z. B. Quiz-Fragen/Erklärungen, Stufen/Leben/Joker) oder Zertifikats-Signatur/-Prüfung müssen gezielte automatisierte Tests bzw. Prüfskripte alle relevanten Randfälle und Invarianten (z. B. Synchronität von Stufe, Leben und Punktestand sowie vollständige Datenabdeckung) verifizieren.
+- Vor jedem Push müssen `npm run build` (`tsc -b && vite build`) sowie `git diff --check` ohne Fehler durchlaufen.
+- Bei UI- oder Layout-Änderungen müssen zusätzlich Responsiveness (Desktop, Tablet, Mobile) sowie Zustands- und Fokusflüsse geprüft werden.
