@@ -3,7 +3,10 @@ import type { User } from "@supabase/supabase-js";
 import { CertificateActions, CertificateCard } from "./CertificateCard";
 import Confetti from "./Confetti";
 import {
+  certificateTierInfo,
   generateCertificateId,
+  getCertificateTier,
+  getCertificateTierRank,
   getDefaultUserDisplayName,
   getTodayIsoDate,
   loadStoredCertificate,
@@ -11,8 +14,9 @@ import {
   removeStoredCertificate,
   requestCertificateSignature,
   type BayrsCertificate,
+  type CertificateTier,
 } from "./certificates";
-import { getQuestionExplanation } from "./quizExplanations";
+import { getQuestionExplanation, getQuestionHint } from "./quizExplanations";
 import { questionBank, type QuizDifficulty, type QuizQuestion } from "./quizQuestions";
 
 type QuizDifficultySelection = QuizDifficulty | "mixed";
@@ -29,10 +33,74 @@ interface QuizState {
   stageResults: StageResult[];
   score: number;
   streak: number;
+  livesLeft: number;
+  maxLives: number;
+  eliminateUsed: boolean;
+  swapUsed: boolean;
+  hintUsed: boolean;
+  eliminatedIndices: number[];
+  showHint: boolean;
   status: QuizStatus;
 }
 
 const roundSizeOptions = [10, 25, 50, 100] as const;
+
+const livesByDifficulty: Record<QuizDifficultySelection, number> = {
+  easy: 2,
+  medium: 3,
+  hard: 5,
+  mixed: 3,
+};
+
+const tierChallenges: {
+  tier: CertificateTier;
+  icon: string;
+  label: string;
+  difficulty: QuizDifficulty;
+  count: 25 | 50 | 100;
+  lives: number;
+  subtitle: string;
+}[] = [
+  {
+    tier: "bronze",
+    icon: "🥉",
+    label: "Bronze",
+    difficulty: "easy",
+    count: 25,
+    lives: 2,
+    subtitle: "25 Fragen · Einfach · 2 Leben",
+  },
+  {
+    tier: "silver",
+    icon: "🥈",
+    label: "Silber",
+    difficulty: "medium",
+    count: 50,
+    lives: 3,
+    subtitle: "50 Fragen · Mittel · 3 Leben",
+  },
+  {
+    tier: "gold",
+    icon: "🥇",
+    label: "Gold",
+    difficulty: "hard",
+    count: 100,
+    lives: 5,
+    subtitle: "100 Fragen · Schwer · 5 Leben",
+  },
+];
+
+function resolveEarnedTier(
+  selection: QuizDifficultySelection,
+  count: number,
+  currentMode: QuizMode,
+): CertificateTier | null {
+  if (currentMode !== "knockout") return null;
+  if (selection === "easy" && count === 25) return "bronze";
+  if (selection === "medium" && count === 50) return "silver";
+  if (selection === "hard" && count === 100) return "gold";
+  return null;
+}
 
 const difficultyLabels: Record<QuizDifficultySelection, string> = {
   mixed: "Zufällig (Alle Schwierigkeiten)",
@@ -42,8 +110,8 @@ const difficultyLabels: Record<QuizDifficultySelection, string> = {
 };
 
 const modeLabels: Record<QuizMode, string> = {
-  knockout: "K.-o.-Modus",
-  practice: "Übungsmodus",
+  knockout: "Zertifikat-Modus (mit Leben)",
+  practice: "Übungsmodus (ohne Limit)",
 };
 
 const allQuestions: QuizQuestion[] = [
@@ -108,7 +176,8 @@ function shuffleAnswers(question: QuizQuestion): QuizQuestion {
   };
 }
 
-function createEmptyQuiz(count: number): QuizState {
+function createEmptyQuiz(count: number, selection: QuizDifficultySelection = "mixed"): QuizState {
+  const maxLives = livesByDifficulty[selection];
   return {
     questions: [],
     questionIndex: 0,
@@ -117,6 +186,13 @@ function createEmptyQuiz(count: number): QuizState {
     stageResults: Array.from({ length: count }, () => null),
     score: 0,
     streak: 0,
+    livesLeft: maxLives,
+    maxLives,
+    eliminateUsed: false,
+    swapUsed: false,
+    hintUsed: false,
+    eliminatedIndices: [],
+    showHint: false,
     status: "ready",
   };
 }
@@ -231,11 +307,8 @@ export default function QuizGame({ user }: { user: User }) {
     ? activeCount
     : game.stageResults.filter((result) => result !== null).length;
   const progressPercent = Math.round((completedCount / activeCount) * 100);
-  const earnedHardMasterCertificate =
-    difficulty === "hard" &&
-    activeCount === 100 &&
-    game.status === "won" &&
-    game.score === 100;
+  const earnedTier =
+    game.status === "won" ? resolveEarnedTier(difficulty, activeCount, mode) : null;
 
   const displayCertificate: BayrsCertificate = useMemo(() => {
     if (savedCertificate) {
@@ -254,6 +327,7 @@ export default function QuizGame({ user }: { user: User }) {
       score: 100,
       totalQuestions: 100,
       difficulty: "hard",
+      tier: "gold",
       verified: true,
     };
   }, [certificateName, savedCertificate, user]);
@@ -284,6 +358,7 @@ export default function QuizGame({ user }: { user: User }) {
 
   function startRound(selection: QuizDifficultySelection, count: number) {
     setActiveModal("none");
+    const maxLives = livesByDifficulty[selection];
     setGame({
       questions: drawQuizRound(selection, count),
       questionIndex: 0,
@@ -292,22 +367,102 @@ export default function QuizGame({ user }: { user: User }) {
       stageResults: Array.from({ length: count }, () => null),
       score: 0,
       streak: 0,
+      livesLeft: maxLives,
+      maxLives,
+      eliminateUsed: false,
+      swapUsed: false,
+      hintUsed: false,
+      eliminatedIndices: [],
+      showHint: false,
       status: "playing",
     });
+  }
+
+  function startTierChallenge(challenge: (typeof tierChallenges)[number]) {
+    setDifficulty(challenge.difficulty);
+    setMode("knockout");
+    setQuestionCount(challenge.count);
+    const deck = deckRef.current[challenge.difficulty];
+    setRemainingInDeck(
+      deck.length === 0 ? getPoolForSelection(challenge.difficulty).length : deck.length,
+    );
+    startRound(challenge.difficulty, challenge.count);
+    showToast(`${challenge.icon} ${challenge.label}-Challenge gestartet (${challenge.subtitle}).`);
   }
 
   function startQuiz() {
     startRound(difficulty, questionCount);
   }
 
+  function useEliminateJoker() {
+    if (game.status !== "playing" || game.eliminateUsed || !question) return;
+    const wrongIndices = [0, 1, 2].filter(
+      (idx) => idx !== question.correctAnswer && !game.eliminatedIndices.includes(idx),
+    );
+    if (wrongIndices.length === 0) return;
+    const picked = wrongIndices[getRandomInt(wrongIndices.length)];
+    setGame((current) => ({
+      ...current,
+      eliminateUsed: true,
+      eliminatedIndices: [...current.eliminatedIndices, picked],
+    }));
+  }
+
+  function useSwapJoker() {
+    if (game.status !== "playing" || game.swapUsed || !question) return;
+    const usedPrompts = new Set(game.questions.map((item) => item.prompt));
+    let deck = deckRef.current[difficulty];
+    let replacementIndex = deck.findIndex((item) => !usedPrompts.has(item.prompt));
+    let replacement: QuizQuestion | undefined;
+
+    if (replacementIndex >= 0) {
+      replacement = deck[replacementIndex];
+      const nextDeck = [...deck.slice(0, replacementIndex), ...deck.slice(replacementIndex + 1)];
+      deckRef.current[difficulty] = nextDeck;
+      setRemainingInDeck(nextDeck.length === 0 ? getPoolForSelection(difficulty).length : nextDeck.length);
+    } else {
+      const candidates = shuffleItems(
+        getPoolForSelection(difficulty).filter((item) => !usedPrompts.has(item.prompt)),
+      );
+      replacement = candidates[0] ?? shuffleItems(getPoolForSelection(difficulty))[0];
+    }
+
+    if (!replacement) return;
+    const freshQuestion = shuffleAnswers(replacement);
+    setGame((current) => {
+      const nextQuestions = [...current.questions];
+      nextQuestions[current.questionIndex] = freshQuestion;
+      return {
+        ...current,
+        questions: nextQuestions,
+        swapUsed: true,
+        eliminatedIndices: [],
+        showHint: false,
+      };
+    });
+    showToast("Frage wurde getauscht.");
+  }
+
+  function useHintJoker() {
+    if (game.status !== "playing" || game.hintUsed) return;
+    setGame((current) => ({
+      ...current,
+      hintUsed: true,
+      showHint: true,
+    }));
+  }
+
   const chooseAnswer = useCallback((answerIndex: number) => {
     setGame((current) => {
       const currentQuestion = current.questions[current.questionIndex];
       if (current.status !== "playing" || !currentQuestion) return current;
+      if (current.eliminatedIndices.includes(answerIndex)) return current;
 
       const isCorrect = answerIndex === currentQuestion.correctAnswer;
       const nextScore = current.score + (isCorrect ? 1 : 0);
       const nextStreak = isCorrect ? current.streak + 1 : 0;
+      const nextLives =
+        !isCorrect && mode === "knockout" ? Math.max(0, current.livesLeft - 1) : current.livesLeft;
       const nextResults = [...current.stageResults];
       nextResults[current.questionIndex] = isCorrect ? "correct" : "incorrect";
 
@@ -316,7 +471,8 @@ export default function QuizGame({ user }: { user: User }) {
         setBestScore(nextScore);
       }
 
-      const nextStatus: QuizStatus = isCorrect || mode === "practice" ? "answered" : "lost";
+      const outOfLives = !isCorrect && mode === "knockout" && nextLives === 0;
+      const nextStatus: QuizStatus = outOfLives ? "lost" : "answered";
       if (nextStatus === "lost") {
         setActiveModal("result");
       }
@@ -327,53 +483,77 @@ export default function QuizGame({ user }: { user: User }) {
         stageResults: nextResults,
         score: nextScore,
         streak: nextStreak,
+        livesLeft: nextLives,
         status: nextStatus,
       };
     });
   }, [bestScore, mode]);
 
-  const awardMasterCertificate = useCallback(async () => {
-    const today = getTodayIsoDate();
-    const existing = savedCertificate;
-    const baseCert: BayrsCertificate = existing
-      ? {
-          ...existing,
-          recipientName: certificateName.trim() || existing.recipientName || "BAYRS-Mitglied",
+  const awardCertificateForTier = useCallback(
+    async (tier: CertificateTier): Promise<boolean> => {
+      const tierMeta = certificateTierInfo[tier];
+      const existing = savedCertificate;
+      if (existing) {
+        const existingRank = getCertificateTierRank(getCertificateTier(existing));
+        if (existingRank >= getCertificateTierRank(tier)) {
+          return false;
         }
-      : {
-          id: generateCertificateId(user.id, today),
-          recipientName: certificateName.trim() || getDefaultUserDisplayName(user) || "BAYRS-Mitglied",
-          issuedAt: today,
-          score: 100,
-          totalQuestions: 100,
-          difficulty: "hard",
-          verified: true,
-        };
+      }
 
-    setSavedCertificate(baseCert);
-    if (!certificateName.trim() && baseCert.recipientName !== "BAYRS-Mitglied") {
-      setCertificateName(baseCert.recipientName);
-    }
-    await persistCertificate(user, baseCert);
-  }, [certificateName, savedCertificate, user]);
+      const today = getTodayIsoDate();
+      const baseCert: BayrsCertificate = {
+        id: generateCertificateId(user.id, `${today}:${tier}`),
+        recipientName:
+          existing?.recipientName ||
+          certificateName.trim() ||
+          getDefaultUserDisplayName(user) ||
+          "BAYRS-Mitglied",
+        issuedAt: today,
+        score: tierMeta.totalQuestions,
+        totalQuestions: tierMeta.totalQuestions,
+        difficulty: tierMeta.difficulty,
+        tier,
+        nameLocked: existing?.nameLocked,
+        verified: true,
+      };
+
+      setSavedCertificate(baseCert);
+      if (!certificateName.trim() && baseCert.recipientName !== "BAYRS-Mitglied") {
+        setCertificateName(baseCert.recipientName);
+      }
+      const firstPersist = await persistCertificate(user, baseCert);
+      if (baseCert.nameLocked && firstPersist.syncedToCloud) {
+        const sig = await requestCertificateSignature();
+        if (sig) {
+          const signedCert: BayrsCertificate = { ...baseCert, signature: sig };
+          setSavedCertificate(signedCert);
+          await persistCertificate(user, signedCert);
+        }
+      }
+      return true;
+    },
+    [certificateName, savedCertificate, user],
+  );
 
   const continueQuiz = useCallback(() => {
     setGame((current) => {
       if (current.status !== "answered") return current;
       const nextIndex = current.questionIndex + 1;
       if (nextIndex === current.questions.length) {
+        const completedTier = resolveEarnedTier(difficulty, current.questions.length, mode);
         const isPerfectWin = current.score === current.questions.length;
-        const isHard100Perfect =
-          difficulty === "hard" &&
-          current.questions.length === 100 &&
-          isPerfectWin;
 
-        if (isPerfectWin) {
+        if (isPerfectWin || completedTier !== null) {
           triggerConfetti();
         }
-        if (isHard100Perfect) {
-          void awardMasterCertificate();
-          setActiveModal("certificate");
+        if (completedTier !== null) {
+          void awardCertificateForTier(completedTier).then((upgraded) => {
+            if (upgraded) {
+              setActiveModal("certificate");
+            } else {
+              setActiveModal("result");
+            }
+          });
         } else {
           setActiveModal("result");
         }
@@ -384,10 +564,12 @@ export default function QuizGame({ user }: { user: User }) {
         questionIndex: nextIndex,
         selectedAnswer: null,
         lastAnswerCorrect: null,
+        eliminatedIndices: [],
+        showHint: false,
         status: "playing",
       };
     });
-  }, [awardMasterCertificate, difficulty, triggerConfetti]);
+  }, [awardCertificateForTier, difficulty, mode, triggerConfetti]);
 
   async function handleSaveCertificateName() {
     if (!savedCertificate || savedCertificate.nameLocked || savingCertName) return;
@@ -573,22 +755,46 @@ export default function QuizGame({ user }: { user: User }) {
       </div>
 
       {game.status === "ready" && (
-        <div className="quiz-intro">
-          <span className="quiz-intro-mark" aria-hidden="true">{questionCount}</span>
-          <div className="quiz-intro-copy">
-            <h3>Bereit für {questionCount} zufällige Fragen?</h3>
-            <p>
-              Pro Stufe gibt es drei Antwortmöglichkeiten. Fragen wiederholen sich erst, wenn alle{" "}
-              {poolSize} Fragen dieser Auswahl gespielt wurden.
-              {difficulty === "hard" && questionCount === 100
-                ? " Bei 100/100 auf Schwer wartet dein offizielles BAYRS-Meister-Zertifikat!"
-                : " Tipp: In den Einstellungen kannst du jederzeit auf 100 Fragen · Schwer für das Meister-Zertifikat wechseln."}
-            </p>
-            {!savedCertificate && (
-              <a className="quiz-intro-cert-link" href="./zertifikat.html">
-                Muster-Zertifikat ansehen ↗
-              </a>
-            )}
+        <div className="quiz-ready-stack">
+          <div className="quiz-tier-grid" role="group" aria-label="Zertifikat-Challenges">
+            {tierChallenges.map((challenge) => {
+              const isSelected =
+                difficulty === challenge.difficulty &&
+                questionCount === challenge.count &&
+                mode === "knockout";
+              return (
+                <button
+                  className={`quiz-tier-card is-${challenge.tier}${isSelected ? " is-selected" : ""}`}
+                  key={challenge.tier}
+                  onClick={() => startTierChallenge(challenge)}
+                  type="button"
+                >
+                  <div className="quiz-tier-card-top">
+                    <span className="quiz-tier-icon" aria-hidden="true">{challenge.icon}</span>
+                    <strong>{challenge.label}</strong>
+                  </div>
+                  <span>{challenge.subtitle}</span>
+                  <small>Starten →</small>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="quiz-intro">
+            <span className="quiz-intro-mark" aria-hidden="true">{questionCount}</span>
+            <div className="quiz-intro-copy">
+              <h3>Bereit für {questionCount} zufällige Fragen?</h3>
+              <p>
+                Jede Runde bietet dir <strong>3 Joker</strong> (1× Antwort streichen, 1× Frage
+                tauschen, 1× Hinweis). In Bronze, Silber und Gold darfst du dir je nach Stufe
+                2, 3 oder 5 Fehler erlauben.
+              </p>
+              {!savedCertificate && (
+                <a className="quiz-intro-cert-link" href="./zertifikat.html">
+                  Muster-Zertifikat ansehen ↗
+                </a>
+              )}
+            </div>
           </div>
         </div>
       )}
@@ -598,10 +804,16 @@ export default function QuizGame({ user }: { user: User }) {
           <div className="quiz-round-meta">
             <span>STUFE {String(game.questionIndex + 1).padStart(2, "0")} / {activeCount}</span>
             <div className="quiz-round-meta-right">
+              {mode === "knockout" && (
+                <span className="quiz-lives-badge" aria-label={`Noch ${game.livesLeft} von ${game.maxLives} Leben`}>
+                  {"❤️".repeat(game.livesLeft)}
+                  {"🤍".repeat(Math.max(0, game.maxLives - game.livesLeft))}
+                </span>
+              )}
               {game.streak >= 2 && (
                 <span className="quiz-streak-badge">🔥 {game.streak} in Folge</span>
               )}
-              <span>{difficultyLabels[difficulty]} · {modeLabels[mode]}</span>
+              <span>{difficultyLabels[difficulty]}</span>
             </div>
           </div>
 
@@ -624,14 +836,52 @@ export default function QuizGame({ user }: { user: User }) {
           )}
 
           <div className="quiz-question" key={`${game.questionIndex}-${question.prompt}`}>
-            <span className="quiz-category">{question.category}</span>
+            <div className="quiz-question-head">
+              <span className="quiz-category">{question.category}</span>
+              <div className="quiz-jokers" role="group" aria-label="Joker einsetzen">
+                <button
+                  className="quiz-joker-btn"
+                  disabled={game.status !== "playing" || game.eliminateUsed}
+                  onClick={useEliminateJoker}
+                  type="button"
+                >
+                  ✂️ 1 streichen
+                </button>
+                <button
+                  className="quiz-joker-btn"
+                  disabled={game.status !== "playing" || game.swapUsed}
+                  onClick={useSwapJoker}
+                  type="button"
+                >
+                  🔄 Tauschen
+                </button>
+                <button
+                  className="quiz-joker-btn"
+                  disabled={game.status !== "playing" || game.hintUsed}
+                  onClick={useHintJoker}
+                  type="button"
+                >
+                  💡 Hinweis
+                </button>
+              </div>
+            </div>
+
             <h3>{question.prompt}</h3>
+
+            {game.showHint && (
+              <p className="quiz-hint-box" role="status">
+                💡 {getQuestionHint(question)}
+              </p>
+            )}
+
             <div className="quiz-answers" role="group" aria-label="Antwort auswählen">
               {question.answers.map((answer, answerIndex) => {
+                const isEliminated = game.eliminatedIndices.includes(answerIndex);
                 const isRevealed = game.status === "answered" || game.status === "lost";
                 const isChosenIncorrect = isRevealed && answerIndex === game.selectedAnswer && answerIndex !== question.correctAnswer;
                 const answerClassName = [
                   "quiz-answer",
+                  isEliminated && "is-eliminated",
                   isRevealed && answerIndex === question.correctAnswer && "is-correct",
                   isChosenIncorrect && "is-incorrect",
                 ].filter(Boolean).join(" ");
@@ -639,7 +889,7 @@ export default function QuizGame({ user }: { user: User }) {
                   <button
                     aria-pressed={game.selectedAnswer === answerIndex}
                     className={answerClassName}
-                    disabled={game.status !== "playing"}
+                    disabled={game.status !== "playing" || isEliminated}
                     key={answer}
                     onClick={() => chooseAnswer(answerIndex)}
                     type="button"
@@ -693,15 +943,15 @@ export default function QuizGame({ user }: { user: User }) {
           <span className="quiz-result-label">{game.status === "won" ? "RUNDE ABGESCHLOSSEN" : "RUNDE BEENDET"}</span>
           <strong>{game.score} / {activeCount}</strong>
           <p>
-            {earnedHardMasterCertificate
-              ? "Meisterleistung! Du hast alle 100 schweren Fragen des BAYRS-Quiz bestanden. Dein Zertifikat ist in deinem Konto gespeichert."
+            {earnedTier
+              ? `Stark! Du hast die Stufe ${certificateTierInfo[earnedTier].label} (${activeCount} Fragen) erfolgreich bestanden.`
               : game.status === "won" && game.score === activeCount
                 ? `Stark! Du hast alle ${activeCount} Fragen richtig beantwortet.`
                 : game.status === "won"
-                  ? `Übungsrunde abgeschlossen: ${game.score} von ${activeCount} Fragen richtig beantwortet.`
-                  : `Du hast ${game.score} ${game.score === 1 ? "Frage" : "Fragen"} richtig beantwortet. Starte eine neue Runde, wenn du möchtest.`}
+                  ? `Runde abgeschlossen: ${game.score} von ${activeCount} Fragen richtig beantwortet.`
+                  : `Keine Leben mehr! Du hast ${game.score} ${game.score === 1 ? "Frage" : "Fragen"} richtig beantwortet.`}
           </p>
-          {earnedHardMasterCertificate && (
+          {earnedTier && savedCertificate && (
             <button
               className="quiz-next quiz-cert-open"
               onClick={() => setActiveModal("certificate")}
@@ -714,7 +964,7 @@ export default function QuizGame({ user }: { user: User }) {
       )}
 
       <p className="quiz-privacy">
-        Quizrunden und Antworten bleiben im Arbeitsspeicher deines Browsers. Nur ein bestandenes 100/100-Schwer-Zertifikat wird privat in deinem eigenen BAYRS-Konto gespeichert, damit du es jederzeit wieder aufrufen oder löschen kannst.
+        Quizrunden und Antworten bleiben im Arbeitsspeicher deines Browsers. Nur ein bestandenes Bronze-, Silber- oder Gold-Zertifikat wird privat in deinem eigenen BAYRS-Konto gespeichert.
       </p>
 
       {activeModal !== "none" && (
@@ -764,7 +1014,7 @@ export default function QuizGame({ user }: { user: User }) {
                             startRound(value, questionCount);
                             showToast(`Schwierigkeit auf „${difficultyLabels[value]}“ geändert — neue Runde gestartet.`);
                           } else {
-                            setGame(createEmptyQuiz(questionCount));
+                            setGame(createEmptyQuiz(questionCount, value));
                           }
                         }
                       }}
@@ -789,14 +1039,14 @@ export default function QuizGame({ user }: { user: User }) {
                             startRound(difficulty, questionCount);
                             showToast(`Modus auf „${modeLabels[value]}“ geändert — neue Runde gestartet.`);
                           } else {
-                            setGame(createEmptyQuiz(questionCount));
+                            setGame(createEmptyQuiz(questionCount, difficulty));
                           }
                         }
                       }}
                       value={mode}
                     >
-                      <option value="knockout">K.-o.-Modus (1 Fehler = Ende)</option>
-                      <option value="practice">Übungsmodus (alle Fragen)</option>
+                      <option value="knockout">Zertifikat-Modus (2 / 3 / 5 Leben)</option>
+                      <option value="practice">Übungsmodus (unbegrenzte Fehler)</option>
                     </select>
                   </label>
 
@@ -812,7 +1062,7 @@ export default function QuizGame({ user }: { user: User }) {
                             startRound(difficulty, nextSize);
                             showToast(`Rundengröße auf ${nextSize} Fragen geändert — neue Runde gestartet.`);
                           } else {
-                            setGame(createEmptyQuiz(nextSize));
+                            setGame(createEmptyQuiz(nextSize, difficulty));
                           }
                         }
                       }}
@@ -828,19 +1078,11 @@ export default function QuizGame({ user }: { user: User }) {
 
                 <button
                   className="quiz-preset-btn"
-                  onClick={() => {
-                    setDifficulty("hard");
-                    setMode("knockout");
-                    setQuestionCount(100);
-                    const deck = deckRef.current.hard;
-                    setRemainingInDeck(deck.length === 0 ? getPoolForSelection("hard").length : deck.length);
-                    startRound("hard", 100);
-                    showToast("Zertifikat-Challenge gestartet: 100 Fragen · Schwer · K.-o.-Modus.");
-                  }}
+                  onClick={() => startTierChallenge(tierChallenges[2])}
                   type="button"
                 >
-                  <span>🏆 Zertifikat-Challenge starten</span>
-                  <small>100 Fragen · Schwer · K.-o.-Modus</small>
+                  <span>🥇 Gold-Challenge starten</span>
+                  <small>100 Fragen · Schwer · 5 Leben</small>
                 </button>
 
                 <div className="quiz-modal-actions">
@@ -859,10 +1101,9 @@ export default function QuizGame({ user }: { user: User }) {
                 <span className="quiz-kicker">SPIELREGELN &amp; BEDIENUNG</span>
                 <h3 id="quiz-modal-title">So funktioniert das BAYRS-Quiz</h3>
                 <ul className="quiz-help-list">
-                  <li><strong>600 Fragen im Pool:</strong> 200 einfache, 200 mittlere und 200 schwere Fragen — komplett lokal ohne externe API.</li>
-                  <li><strong>Keine Wiederholungen:</strong> Fragen wiederholen sich erst, wenn der komplette Stapel deiner Auswahl durchgespielt ist.</li>
-                  <li><strong>Rundengröße:</strong> Wähle flexibel zwischen 10, 25, 50 oder 100 Fragen pro Runde.</li>
-                  <li><strong>100-Schwer-Zertifikat:</strong> Wer 100 Fragen auf <em>Schwer</em> fehlerfrei schafft, erhält ein dauerhaft abrufbares BAYRS-Zertifikat mit LinkedIn-Integration, PNG- und PDF-Export.</li>
+                  <li><strong>3 Zertifikat-Stufen:</strong> Bronze (25 Fragen · Einfach · 2 Leben), Silber (50 Fragen · Mittel · 3 Leben) und Gold (100 Fragen · Schwer · 5 Leben).</li>
+                  <li><strong>3 Joker pro Runde:</strong> 1× falsche Antwort streichen, 1× Frage tauschen und 1× Hinweis anzeigen.</li>
+                  <li><strong>Keine Wiederholungen:</strong> 600 lokale Fragen, komplett ohne externe API.</li>
                   <li><strong>Tastatur:</strong> Antworten mit <code>A</code>–<code>C</code> oder <code>1</code>–<code>3</code>, weiter mit <code>Enter</code>, Popup schließen mit <code>Esc</code>.</li>
                 </ul>
                 <div className="quiz-modal-actions">

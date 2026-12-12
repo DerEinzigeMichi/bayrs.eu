@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { FunctionsHttpError, type Provider, type Session } from "@supabase/supabase-js";
+import { certificateTierInfo, getCertificateTier, loadStoredCertificate } from "./certificates";
 import { githubAuthEnabled, googleAuthEnabled, supabase, supabaseConfigMissing } from "./supabase";
-import QuizGame from "./QuizGame";
 
 const accountUrl = () => new URL("./konto.html", window.location.href).toString();
 const deletionFlowKey = "bayrs-account-deletion";
+const postLoginRedirectKey = "bayrs-post-login-redirect";
 const deletionProviders = ["google", "github"] as const;
 
 type DeletionProvider = typeof deletionProviders[number];
@@ -164,6 +165,17 @@ export default function AuthPage() {
   }
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("next") === "quiz") {
+      try {
+        window.sessionStorage.setItem(postLoginRedirectKey, "./quiz.html");
+      } catch {
+        // Ignore storage errors
+      }
+    }
+  }, []);
+
+  useEffect(() => {
     if (!supabase) return;
 
     let active = true;
@@ -196,7 +208,18 @@ export default function AuthPage() {
       setError("Der Löschvorgang konnte im Browser nicht sicher fortgesetzt werden.");
       return;
     }
-    if (!hasDeletionFlow) return;
+    if (!hasDeletionFlow) {
+      try {
+        const redirectTarget = window.sessionStorage.getItem(postLoginRedirectKey);
+        if (redirectTarget === "./quiz.html") {
+          window.sessionStorage.removeItem(postLoginRedirectKey);
+          window.location.replace(redirectTarget);
+        }
+      } catch {
+        // Ignore storage errors
+      }
+      return;
+    }
 
     deletionProcessing.current = true;
     setBusy(true);
@@ -290,16 +313,21 @@ export default function AuthPage() {
     }
   }
 
+  const savedCertificate = session ? loadStoredCertificate(session.user) : null;
+  const savedTierMeta = savedCertificate
+    ? certificateTierInfo[getCertificateTier(savedCertificate)]
+    : null;
+
   return (
     <div className="inner-page">
       <section className="account-page">
         {!session && (
           <div className="account-heading" data-reveal>
-            <span className="section-label">BAYRS / MITGLIEDERBEREICH</span>
-            <h1>Dein <span>Quiz.</span></h1>
+            <span className="section-label">BAYRS / KONTO &amp; ANMELDUNG</span>
+            <h1>Dein <span>Konto.</span></h1>
             <p>
-              Melde dich kostenlos an und teste dein Allgemeinwissen in bis zu 100 Quiz-Stufen —
-              inklusive kryptografisch verifiziertem Zertifikat.
+              Melde dich kostenlos mit Google oder GitHub an, um das BAYRS-Quiz zu spielen
+              und dein persönliches Zertifikat zu speichern.
             </p>
           </div>
         )}
@@ -316,7 +344,7 @@ export default function AuthPage() {
           <div className="account-member-content">
             <div className="account-member-bar" data-reveal>
               <div>
-                <span className="account-member-label">WILLKOMMEN ZURÜCK</span>
+                <span className="account-member-label">KONTO-ÜBERSICHT</span>
                 <p>Angemeldet als <strong>{session.user.email}</strong></p>
               </div>
               <div className="account-member-bar-right">
@@ -331,7 +359,27 @@ export default function AuthPage() {
                 </button>
               </div>
             </div>
-            <QuizGame user={session.user} />
+
+            <div className="account-panel account-hub-card">
+              <div>
+                <span className="account-panel-label">BAYRS QUIZ &amp; ZERTIFIKAT</span>
+                <h2>Bereit für die nächste Runde?</h2>
+                <p>
+                  {savedCertificate && savedTierMeta
+                    ? `Dein aktuelles ${savedTierMeta.label}-Zertifikat (${savedCertificate.id}) ist sicher in deinem Konto gespeichert. Im Quiz-Bereich kannst du es öffnen, exportieren oder auf die nächste Stufe spielen.`
+                    : "Starte direkt ins BAYRS-Quiz mit Bronze (25 Fragen), Silber (50 Fragen) oder Gold (100 Fragen) — inklusive Leben und 3 Jokern."}
+                </p>
+              </div>
+              <div className="account-hub-actions">
+                <a className="account-button cert-cta-link" href="./quiz.html">
+                  Zum BAYRS-Quiz ↗
+                </a>
+                <a className="quiz-modal-secondary cert-cta-link" href="./zertifikat.html">
+                  Muster-Zertifikat ansehen
+                </a>
+              </div>
+            </div>
+
             <details className="account-manage-details">
               <summary>Konto verwalten &amp; löschen</summary>
               <section className="account-danger-zone" aria-labelledby="delete-account-heading">

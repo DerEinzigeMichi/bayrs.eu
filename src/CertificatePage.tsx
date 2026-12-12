@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { CertificateActions, CertificateCard } from "./CertificateCard";
 import {
+  certificateTierInfo,
   formatCertificateDate,
   hasControlCharacters,
   isValidCertificateSignatureFormat,
   verifyCertificateSignature,
   type BayrsCertificate,
+  type CertificateTier,
 } from "./certificates";
 
 const samplePreviewCertificate: BayrsCertificate = {
@@ -24,7 +26,12 @@ function resolveSharedCertificateFromUrl(): BayrsCertificate | null {
   const id = params.get("id")?.trim() ?? "";
   const name = params.get("name")?.trim() ?? "";
   const date = params.get("date")?.trim() ?? "";
+  const rawTier = params.get("tier")?.trim().toLowerCase() ?? "gold";
   const rawSig = params.get("sig")?.trim() ?? "";
+
+  const tier: CertificateTier =
+    rawTier === "bronze" || rawTier === "silver" || rawTier === "gold" ? rawTier : "gold";
+  const tierMeta = certificateTierInfo[tier];
 
   if (
     !/^[A-Za-z0-9-]{4,40}$/.test(id) ||
@@ -40,9 +47,10 @@ function resolveSharedCertificateFromUrl(): BayrsCertificate | null {
     id,
     recipientName: name,
     issuedAt: date,
-    score: 100,
-    totalQuestions: 100,
-    difficulty: "hard",
+    score: tierMeta.totalQuestions,
+    totalQuestions: tierMeta.totalQuestions,
+    difficulty: tierMeta.difficulty,
+    tier,
     signature: isValidCertificateSignatureFormat(rawSig) ? rawSig : undefined,
     verified: false,
   };
@@ -89,9 +97,9 @@ export default function CertificatePage() {
             Meisterhafte <span>Leistung.</span>
           </h1>
           <p>
-            Wer im BAYRS-Quiz alle 100 schweren Fragen fehlerfrei besteht, erhält ein persönliches
-            Zertifikat im eigenen Konto — inklusive kryptografischer Signaturprüfung,
-            LinkedIn-Verlinkung sowie PNG- und PDF-Export.
+            Wer im BAYRS-Quiz Bronze (25 Fragen), Silber (50 Fragen) oder Gold (100 Fragen)
+            besteht, erhält ein persönliches Zertifikat im eigenen Konto — inklusive
+            kryptografischer Signaturprüfung, LinkedIn-Verlinkung sowie PNG- und PDF-Export.
           </p>
         </div>
 
@@ -162,8 +170,8 @@ export default function CertificatePage() {
             </p>
           </div>
           <div className="cert-cta-wrap">
-            <a className="account-button cert-cta-link" href="./konto.html">
-              Zum Mitgliederbereich ↗
+            <a className="account-button cert-cta-link" href="./quiz.html">
+              Zum BAYRS-Quiz ↗
             </a>
           </div>
         </div>

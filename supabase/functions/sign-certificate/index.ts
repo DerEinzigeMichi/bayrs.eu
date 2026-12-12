@@ -44,15 +44,17 @@ function canonicalCertificatePayload(cert: {
   id: string;
   recipientName: string;
   issuedAt: string;
+  totalQuestions: number;
+  difficulty: string;
 }): string {
   return [
     "bayrs-cert-v1",
     cert.id.trim(),
     cert.recipientName.trim(),
     cert.issuedAt.trim(),
-    "100",
-    "100",
-    "hard",
+    String(cert.totalQuestions),
+    String(cert.totalQuestions),
+    cert.difficulty.trim(),
   ].join("|");
 }
 
@@ -120,15 +122,18 @@ Deno.serve(async (request) => {
   const difficulty = stored.difficulty;
   const nameLocked = stored.nameLocked;
 
+  const validTierCombo =
+    (totalQuestions === 25 && difficulty === "easy" && score === 25) ||
+    (totalQuestions === 50 && difficulty === "medium" && score === 50) ||
+    (totalQuestions === 100 && difficulty === "hard" && score === 100);
+
   if (
     !/^BAYRS-\d{4}-[A-Z0-9]{4}$/.test(id) ||
     recipientName.length < 1 ||
     recipientName.length > 60 ||
     hasControlChars(recipientName) ||
     !/^\d{4}-\d{2}-\d{2}$/.test(issuedAt) ||
-    score !== 100 ||
-    totalQuestions !== 100 ||
-    difficulty !== "hard" ||
+    !validTierCombo ||
     nameLocked !== true
   ) {
     return jsonResponse(
@@ -147,7 +152,13 @@ Deno.serve(async (request) => {
       false,
       ["sign"],
     );
-    const payload = canonicalCertificatePayload({ id, recipientName, issuedAt });
+    const payload = canonicalCertificatePayload({
+      id,
+      recipientName,
+      issuedAt,
+      totalQuestions,
+      difficulty,
+    });
     const signatureBuffer = await crypto.subtle.sign(
       { name: "ECDSA", hash: "SHA-256" },
       privateKey,

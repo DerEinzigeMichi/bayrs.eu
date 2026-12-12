@@ -1,27 +1,22 @@
 import { useEffect, useRef, useState } from "react";
 import AuthPage from "./AuthPage";
 import CertificatePage from "./CertificatePage";
+import QuizPage from "./QuizPage";
 import bayrsLogo from "./assets/bayrs-logo.jpg";
 import michaelPortrait from "./assets/michael-bayr.jpg";
 
-const interests = [
+const profileHighlights = [
   {
-    number: "01",
-    title: "Digitale Erlebnisse",
-    text: "Mich interessiert, wie aus einer Idee eine klare und angenehme digitale Erfahrung wird.",
-    symbol: "↗",
+    kicker: "AUSBILDUNG & FOKUS",
+    title: "IT-Student (Nähe Wien)",
+    text: "Ich beschäftige mich mit moderner Webentwicklung, IT-Sicherheit, sauberer Code-Struktur und datensparsamen Online-Lösungen.",
+    tags: ["TypeScript", "React", "Web Security", "Datenschutz"],
   },
   {
-    number: "02",
-    title: "Design & Marken",
-    text: "Ich entdecke gern, wie Gestaltung und eine gute visuelle Sprache zusammenwirken.",
-    symbol: "✳",
-  },
-  {
-    number: "03",
-    title: "Neue Technologien",
-    text: "Ausprobieren, verstehen und Schritt für Schritt dazulernen.",
-    symbol: "⌘",
+    kicker: "EIGENES PROJEKT",
+    title: "bayrs.eu & Zertifikat-System",
+    text: "Mein persönliches Web-Projekt ohne Tracking oder Werbung — mit lokalem Wissens-Quiz, OAuth-Anmeldung über Supabase und kryptografischer ECDSA-Signaturprüfung.",
+    tags: ["Vite", "Supabase Auth", "Web Crypto", "GitHub Pages"],
   },
 ];
 
@@ -32,6 +27,7 @@ function Header({ currentPage }: { currentPage: string }) {
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const links = [
     { href: "./", label: "Startseite", page: "home", className: "nav-home" },
+    { href: "./quiz.html", label: "Quiz", page: "quiz" },
     { href: "./about.html", label: "Über mich", page: "about" },
     { href: "./contact.html", label: "Kontakt", page: "contact" },
     { href: "./konto.html", label: "Konto", page: "account" },
@@ -153,144 +149,98 @@ function Footer() {
 }
 
 function HomePage() {
-  const [cardTilt, setCardTilt] = useState({ rx: 0, ry: 0, active: false });
-
-  function handleArtPointerMove(event: React.PointerEvent<HTMLDivElement>) {
-    if (event.pointerType !== "mouse") return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    const x = (event.clientX - rect.left) / rect.width;
-    const y = (event.clientY - rect.top) / rect.height;
-    setCardTilt({
-      rx: (0.5 - y) * 10,
-      ry: (x - 0.5) * 12,
-      active: true,
-    });
-  }
-
-  function handleArtPointerLeave() {
-    setCardTilt({ rx: 0, ry: 0, active: false });
-  }
-
   return (
     <>
-      <section className="hero" id="start">
-        <div className="hero-copy" data-reveal>
-          <div className="eyebrow"><span className="status-dot" aria-hidden="true" /> DIGITAL · TECHNIK · NEUGIER</div>
-          <h1>Ideen, die<br />weiter<span className="highlight">denken.</span></h1>
-          <p className="hero-intro">
-            Ich bin Michael — IT-Student, neugierig auf digitale Ideen und immer offen dafür,
-            Neues zu entdecken.
-          </p>
-          <a className="round-link" href="./about.html">
-            <span>Lerne mich kennen</span>
-            <span className="round-arrow" aria-hidden="true">↓</span>
-          </a>
-        </div>
-
-        <div
-          className="hero-art"
-          aria-hidden="true"
-          data-reveal
-          onPointerMove={handleArtPointerMove}
-          onPointerLeave={handleArtPointerLeave}
-        >
-          <div className="art-glow" />
-          <div className="art-orbit orbit-one">
-            <span className="orbit-satellite sat-one" />
-          </div>
-          <div className="art-orbit orbit-two">
-            <span className="orbit-satellite sat-two" />
-          </div>
-          <div
-            className={`art-card${cardTilt.active ? " is-tilted" : ""}`}
-            style={
-              {
-                "--hero-rx": `${cardTilt.rx.toFixed(2)}deg`,
-                "--hero-ry": `${cardTilt.ry.toFixed(2)}deg`,
-              } as React.CSSProperties
-            }
-          >
-            <span className="art-card-label">MORGEN BEGINNT</span>
-            <span className="art-card-word">JETZT<span>.</span></span>
-            <span className="art-card-bottom">BAYRS — IDEAS IN MOTION</span>
-          </div>
-          <span className="art-index">FIG. 001 — IDEAS IN MOTION</span>
-          <span className="art-cross cross-one" aria-hidden="true">＋</span>
-          <span className="art-cross cross-two" aria-hidden="true">＋</span>
-        </div>
-        <div className="hero-bottom">
-          <span>IT-STUDENT · NÄHE WIEN, ÖSTERREICH</span>
-          <a href="./contact.html">SAG HALLO <span aria-hidden="true">↘</span></a>
-        </div>
-      </section>
-
-      <section className="intro-section" id="studio" data-reveal>
-        <span className="section-label">01 / HALLO, ICH BIN MICHAEL</span>
-        <div>
-          <h2>Das Internet ist voll.<br />Gute Ideen <span>nicht.</span></h2>
-          <p>
-            Ich bin Michael, IT-Student aus der Nähe von Wien. Mich begeistert, wie aus einer Idee
-            etwas entsteht, das Menschen im Alltag nutzen können. Auf dieser Seite teile ich,
-            was mich interessiert und woran ich gerade weiterdenke.
-          </p>
-          <a className="text-link" href="./about.html">
-            Mehr über mich <span aria-hidden="true">↗</span>
-          </a>
-        </div>
-      </section>
-
-      <section className="services-section">
-        <div className="services-heading" data-reveal>
-          <span className="section-label">02 / WAS MICH INTERESSIERT</span>
-          <h2>Weniger Bla.<br /><span>Mehr Entdecken.</span></h2>
-        </div>
-        <div className="service-list">
-          {interests.map((interest) => (
-            <article className="service-card" data-reveal key={interest.number}>
-              <span className="service-number">{interest.number}</span>
-              <div>
-                <h3>{interest.title}</h3>
-                <p>{interest.text}</p>
+      <section className="profile-hero" id="start">
+        <div className="profile-hero-card" data-reveal>
+          <div className="profile-hero-banner" aria-hidden="true" />
+          <div className="profile-hero-body">
+            <figure className="profile-avatar">
+              <img src={michaelPortrait} alt="Michael Bayr" />
+            </figure>
+            <div className="profile-hero-main">
+              <div className="profile-headline-row">
+                <div>
+                  <span className="eyebrow">
+                    <span className="status-dot" aria-hidden="true" /> IT-STUDENT · NÄHE WIEN, ÖSTERREICH
+                  </span>
+                  <h1>Michael Bayr</h1>
+                </div>
+                <span className="profile-brand-chip">bayrs<span>.</span></span>
               </div>
-              <span className="service-symbol" aria-hidden="true">{interest.symbol}</span>
+              <p className="profile-role">
+                IT-Student · Fokus auf moderne Webentwicklung, IT-Sicherheit &amp; datensparsame Web-Apps
+              </p>
+              <div className="profile-tag-row" aria-label="Themenbereiche">
+                <span>TypeScript &amp; React</span>
+                <span>Web Security</span>
+                <span>Supabase &amp; OAuth</span>
+                <span>DSGVO-bewusst</span>
+              </div>
+              <div className="profile-hero-actions">
+                <a className="account-button cert-cta-link" href="./quiz.html">
+                  Zum Quiz &amp; Zertifikat ↗
+                </a>
+                <a className="quiz-modal-secondary cert-cta-link" href="./contact.html">
+                  Kontakt aufnehmen
+                </a>
+                <a className="quiz-modal-secondary cert-cta-link" href="./about.html">
+                  Über mich
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="profile-sections" id="profil" aria-label="Profil und Projekte">
+        <div className="profile-grid">
+          {profileHighlights.map((item) => (
+            <article className="profile-info-card" data-reveal key={item.title}>
+              <span className="section-label">{item.kicker}</span>
+              <h2>{item.title}</h2>
+              <p>{item.text}</p>
+              <div className="profile-tag-row">
+                {item.tags.map((tag) => (
+                  <span key={tag}>{tag}</span>
+                ))}
+              </div>
             </article>
           ))}
         </div>
       </section>
 
-      <section className="quiz-teaser-section" data-reveal>
-        <div className="quiz-teaser-copy">
-          <span className="section-label">03 / QUIZ &amp; ZERTIFIKAT</span>
-          <h2>Teste dein Wissen.<br /><span>Hol dir das Zertifikat.</span></h2>
+      <section className="home-quiz-callout" data-reveal>
+        <div className="home-quiz-callout-copy">
+          <span className="section-label">BAYRS QUIZ &amp; ZERTIFIKAT</span>
+          <h2>
+            Falls du mein erstelltes Quiz spielen und dir ein{" "}
+            <span>BAYRS-Zertifikat</span> holen möchtest:
+          </h2>
           <p>
-            Im kostenlosen Mitgliederbereich warten 600 Wissensfragen aus Geografie, Kultur,
-            Wissenschaft und IT auf dich. Wer 100 schwere Fragen fehlerfrei besteht, erhält das
-            kryptografisch verifizierte BAYRS-Meister-Zertifikat für LinkedIn, PNG &amp; PDF.
+            600 lokale Fragen aus Geografie, Kultur, Wissenschaft und IT — wähle zwischen Bronze
+            (25 Fragen), Silber (50 Fragen) oder Gold (100 Fragen) mit fairen Leben und 3 Jokern.
           </p>
+          <div className="home-quiz-tiers">
+            <span>🥉 Bronze · 25 Fragen · 2 Leben</span>
+            <span>🥈 Silber · 50 Fragen · 3 Leben</span>
+            <span>🥇 Gold · 100 Fragen · 5 Leben</span>
+          </div>
           <div className="quiz-teaser-actions">
-            <a href="./konto.html" className="contact-link">
-              Zum Quiz &amp; Konto <span aria-hidden="true">↗</span>
+            <a href="./quiz.html" className="account-button cert-cta-link">
+              Hier geht’s zum Quiz <span aria-hidden="true">↗</span>
             </a>
             <a href="./zertifikat.html" className="copy-email-btn">
               Muster-Zertifikat ansehen
             </a>
           </div>
         </div>
-        <div className="quiz-teaser-card" aria-hidden="true">
-          <div className="quiz-teaser-card-top">
-            <span className="quiz-teaser-badge">✦ MEISTER-ZERTIFIKAT</span>
-            <span className="quiz-teaser-score">100 / 100</span>
-          </div>
-          <strong>bayrs<span>.</span> Excellence Award</strong>
-          <p>ECDSA-verifiziert · Gründer-Signatur · 100 % kostenlos</p>
-        </div>
       </section>
 
       <section className="contact-section" data-reveal>
         <div className="contact-section-copy">
-          <span className="section-label">04 / KONTAKT</span>
-          <h2>Eine gute Idee<br />fängt mit <span>Hallo</span> an.</h2>
+          <span className="section-label">KONTAKT</span>
+          <h2>Direkt <span>Hallo</span> sagen.</h2>
           <a href="./contact.html" className="contact-link">
             Zur Kontaktseite <span aria-hidden="true">↗</span>
           </a>
@@ -404,7 +354,7 @@ function TermsPage() {
         <span className="section-label">INFORMATIONEN</span>
         <h1>Nutzungsbedingungen</h1>
         <div className="legal-copy">
-          <p><strong>Stand:</strong> 11. Dezember 2026</p>
+          <p><strong>Stand:</strong> 12. Dezember 2026</p>
 
           <h2>Geltungsbereich und aktueller Umfang</h2>
           <p>
@@ -440,11 +390,12 @@ function TermsPage() {
             Die Website bietet keine medizinische Beratung oder Behandlung.
           </p>
           <p>
-            Nach der Anmeldung steht ein Allgemeinwissen-Quiz mit wählbarer
-            Schwierigkeit, kurzen Antworterklärungen und bis zu 100 Fragen pro Runde
-            zur Verfügung. Antworten, Erklärungen und Punktestand einer Runde werden
-            nur lokal im aktiven Browser verarbeitet. Wer 100 von 100 Fragen auf
-            „Schwer“ besteht, erhält ein privates Zertifikat (Zertifikat-ID,
+            Nach der Anmeldung steht unter <code>quiz.html</code> ein Allgemeinwissen-Quiz
+            mit den Zertifikat-Stufen Bronze (25 Fragen), Silber (50 Fragen) und Gold
+            (100 Fragen), Leben, drei Jokern und kurzen Antworterklärungen zur Verfügung.
+            Antworten, Erklärungen, Leben, Joker und Punktestand einer Runde werden nur
+            lokal im aktiven Browser verarbeitet. Wer eine Zertifikat-Stufe erfolgreich
+            besteht, erhält ein privates Zertifikat (Zertifikat-ID, Stufe,
             Ausstellungsdatum, einmalig festlegbarer Anzeigename sowie – sofern
             aktiviert – eine digitale ECDSA-Signatur), das ausschließlich im eigenen
             Konto-Profil gespeichert wird, damit es jederzeit wieder geöffnet, geteilt oder
@@ -541,12 +492,13 @@ function PrivacyPage() {
 
           <h2>Allgemeinwissen-Quiz &amp; privates Zertifikat</h2>
           <p>
-            Das Quiz enthält lokal bereitgestellte Allgemeinwissen-Fragen und kurze
-            Erklärungen aus Geografie, Kultur, Wissenschaft und IT. Die gewählte
-            Schwierigkeit, Antworten, Fragenfortschritt und Punktestand einer Runde
-            bleiben im Arbeitsspeicher der geöffneten Seite; beim Neuladen oder
-            Verlassen wird die laufende Runde zurückgesetzt. Wenn du alle 100 schweren
-            Fragen fehlerfrei bestehst, werden Zertifikat-ID, Ausstellungsdatum und
+            Das Quiz auf <code>quiz.html</code> enthält lokal bereitgestellte
+            Allgemeinwissen-Fragen und kurze Erklärungen aus Geografie, Kultur,
+            Wissenschaft und IT. Die gewählte Stufe, Antworten, Leben, Joker,
+            Fragenfortschritt und Punktestand einer Runde bleiben im Arbeitsspeicher
+            der geöffneten Seite; beim Neuladen oder Verlassen wird die laufende Runde
+            zurückgesetzt. Wenn du eine Zertifikat-Stufe (Bronze, Silber oder Gold)
+            erfolgreich bestehst, werden Zertifikat-ID, Stufe, Ausstellungsdatum und
             dein einmalig festlegbarer Anzeigename privat in deinen eigenen
             Supabase-Auth-Metadaten (sowie lokal im Browser) gespeichert, damit
             ausschließlich du dein Zertifikat jederzeit wieder aufrufen kannst. Es
@@ -556,7 +508,7 @@ function PrivacyPage() {
             (ECDSA P-256) signieren; beim Öffnen eines geteilten Links prüft{" "}
             <code>zertifikat.html</code> diese Signatur lokal über die Web Crypto API
             des Browsers gegen den öffentlichen Schlüssel. Links ohne gültige Signatur
-            werden ausdrücklich nur als ungeprüfte Vorschau gekennzeichnet. Du kannst
+            werden ausdrücklich als nicht verifizierte Vorschau gekennzeichnet. Du kannst
             das gespeicherte Zertifikat jederzeit einzeln im Zertifikatsdialog löschen;
             beim Löschen deines BAYRS-Kontos wird es ebenfalls entfernt.
           </p>
@@ -747,6 +699,8 @@ function App() {
   const page = window.location.pathname.split("/").pop()?.toLowerCase();
   const currentPage = page === "about.html"
     ? "about"
+    : page === "quiz.html"
+      ? "quiz"
     : page === "contact.html"
       ? "contact"
       : page === "konto.html"
@@ -763,6 +717,9 @@ function App() {
   switch (page) {
     case "about.html":
       content = <AboutPage />;
+      break;
+    case "quiz.html":
+      content = <QuizPage />;
       break;
     case "contact.html":
       content = <ContactPage />;

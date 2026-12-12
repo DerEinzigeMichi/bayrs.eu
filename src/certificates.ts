@@ -2,18 +2,77 @@ import type { User } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
 import michaelSignatureUrl from "./assets/michael-signature.png";
 
+export type CertificateTier = "bronze" | "silver" | "gold";
+
 export interface BayrsCertificate {
   id: string;
   recipientName: string;
   issuedAt: string;
   score: number;
   totalQuestions: number;
-  difficulty: "hard";
+  difficulty: "easy" | "medium" | "hard";
+  tier?: CertificateTier;
   edition?: string;
   nameLocked?: boolean;
   signature?: string;
   verified: boolean;
 }
+
+export function getCertificateTier(
+  cert: Pick<BayrsCertificate, "tier" | "totalQuestions" | "difficulty">,
+): CertificateTier {
+  if (cert.tier === "bronze" || cert.tier === "silver" || cert.tier === "gold") {
+    return cert.tier;
+  }
+  if (cert.totalQuestions === 25 || cert.difficulty === "easy") return "bronze";
+  if (cert.totalQuestions === 50 || cert.difficulty === "medium") return "silver";
+  return "gold";
+}
+
+export function getCertificateTierRank(tier: CertificateTier): number {
+  return tier === "gold" ? 3 : tier === "silver" ? 2 : 1;
+}
+
+export const certificateTierInfo: Record<
+  CertificateTier,
+  {
+    label: string;
+    badge: string;
+    difficultyLabel: string;
+    totalQuestions: 25 | 50 | 100;
+    difficulty: "easy" | "medium" | "hard";
+    accentColor: string;
+    statement: string;
+  }
+> = {
+  bronze: {
+    label: "Bronze",
+    badge: "BRONZE-ZERTIFIKAT",
+    difficultyLabel: "Einfach · 25 Fragen",
+    totalQuestions: 25,
+    difficulty: "easy",
+    accentColor: "#f59e0b",
+    statement: "Hat alle 25 einfachen Fragen des BAYRS-Allgemeinwissen-Quiz erfolgreich bestanden.",
+  },
+  silver: {
+    label: "Silber",
+    badge: "SILBER-ZERTIFIKAT",
+    difficultyLabel: "Mittel · 50 Fragen",
+    totalQuestions: 50,
+    difficulty: "medium",
+    accentColor: "#cbd5e1",
+    statement: "Hat alle 50 mittleren Fragen des BAYRS-Allgemeinwissen-Quiz erfolgreich bestanden.",
+  },
+  gold: {
+    label: "Gold",
+    badge: "GOLD-MEISTER-ZERTIFIKAT",
+    difficultyLabel: "Schwer · 100 Fragen",
+    totalQuestions: 100,
+    difficulty: "hard",
+    accentColor: "#67e8f9",
+    statement: "Hat alle 100 schweren Fragen des BAYRS-Allgemeinwissen-Quiz erfolgreich bestanden.",
+  },
+};
 
 const STORAGE_PREFIX = "bayrs-certificate-";
 const DEFAULT_CERT_VERIFY_PUBLIC_KEY_JWK =
@@ -36,6 +95,11 @@ export function isValidCertificateSignatureFormat(value: unknown): value is stri
 export function isValidCertificate(value: unknown): value is BayrsCertificate {
   if (typeof value !== "object" || value === null) return false;
   const record = value as Record<string, unknown>;
+  const validCombo =
+    (record.totalQuestions === 25 && record.difficulty === "easy" && record.score === 25) ||
+    (record.totalQuestions === 50 && record.difficulty === "medium" && record.score === 50) ||
+    (record.totalQuestions === 100 && record.difficulty === "hard" && record.score === 100);
+
   return (
     typeof record.id === "string" &&
     /^[A-Za-z0-9-]{4,40}$/.test(record.id.trim()) &&
@@ -44,9 +108,8 @@ export function isValidCertificate(value: unknown): value is BayrsCertificate {
     !hasControlCharacters(record.recipientName) &&
     typeof record.issuedAt === "string" &&
     /^\d{4}-\d{2}-\d{2}$/.test(record.issuedAt) &&
-    record.score === 100 &&
-    record.totalQuestions === 100 &&
-    record.difficulty === "hard" &&
+    validCombo &&
+    (record.tier === undefined || record.tier === "bronze" || record.tier === "silver" || record.tier === "gold") &&
     (record.edition === undefined || typeof record.edition === "string") &&
     (record.nameLocked === undefined || typeof record.nameLocked === "boolean") &&
     (record.signature === undefined || isValidCertificateSignatureFormat(record.signature)) &&
@@ -167,15 +230,19 @@ export function formatCertificateDate(isoDate: string): string {
   }).format(date);
 }
 
-export function canonicalCertificatePayload(cert: Pick<BayrsCertificate, "id" | "recipientName" | "issuedAt">): string {
+export function canonicalCertificatePayload(
+  cert: Pick<BayrsCertificate, "id" | "recipientName" | "issuedAt" | "totalQuestions" | "difficulty">,
+): string {
+  const total = cert.totalQuestions || 100;
+  const diff = cert.difficulty || "hard";
   return [
     "bayrs-cert-v1",
     cert.id.trim(),
     cert.recipientName.trim(),
     cert.issuedAt.trim(),
-    "100",
-    "100",
-    "hard",
+    String(total),
+    String(total),
+    diff,
   ].join("|");
 }
 
@@ -209,7 +276,7 @@ export async function requestCertificateSignature(): Promise<string | null> {
 }
 
 export async function verifyCertificateSignature(
-  cert: Pick<BayrsCertificate, "id" | "recipientName" | "issuedAt" | "signature">,
+  cert: Pick<BayrsCertificate, "id" | "recipientName" | "issuedAt" | "totalQuestions" | "difficulty" | "signature">,
 ): Promise<boolean> {
   if (!CERT_VERIFY_PUBLIC_KEY_JWK || !isValidCertificateSignatureFormat(cert.signature)) {
     return false;
@@ -243,11 +310,15 @@ export async function verifyCertificateSignature(
 }
 
 export function buildCertificateVerifyUrl(cert: BayrsCertificate): string {
+  const tier = getCertificateTier(cert);
   const params = new URLSearchParams({
     id: cert.id,
     name: cert.recipientName.trim() || "BAYRS-Mitglied",
     date: cert.issuedAt,
   });
+  if (tier !== "gold") {
+    params.set("tier", tier);
+  }
   if (isValidCertificateSignatureFormat(cert.signature)) {
     params.set("sig", cert.signature);
   }
@@ -255,12 +326,14 @@ export function buildCertificateVerifyUrl(cert: BayrsCertificate): string {
 }
 
 export function buildLinkedInAddToProfileUrl(cert: BayrsCertificate): string {
+  const tier = getCertificateTier(cert);
+  const tierMeta = certificateTierInfo[tier];
   const [yearStr, monthStr] = cert.issuedAt.split("-");
   const issueYear = String(Number(yearStr) || new Date().getFullYear());
   const issueMonth = String(Number(monthStr) || new Date().getMonth() + 1);
   const params = new URLSearchParams({
     startTask: "CERTIFICATION_NAME",
-    name: "BAYRS Allgemeinwissen-Meister (100/100 Schwer)",
+    name: `BAYRS Allgemeinwissen-Zertifikat (${tierMeta.label})`,
     organizationName: "BAYRS",
     issueYear,
     issueMonth,
@@ -271,8 +344,10 @@ export function buildLinkedInAddToProfileUrl(cert: BayrsCertificate): string {
 }
 
 export function buildLinkedInSharePostUrl(cert: BayrsCertificate): string {
+  const tier = getCertificateTier(cert);
+  const tierMeta = certificateTierInfo[tier];
   const verifyUrl = buildCertificateVerifyUrl(cert);
-  const text = `Ich habe alle 100 schweren Fragen im BAYRS-Allgemeinwissen-Quiz fehlerfrei bestanden (100/100)! Zertifikat-ID: ${cert.id} — ${verifyUrl}`;
+  const text = `Ich habe das BAYRS-Allgemeinwissen-Quiz in der Stufe ${tierMeta.label} (${tierMeta.totalQuestions} Fragen) erfolgreich bestanden! Zertifikat-ID: ${cert.id} — ${verifyUrl}`;
   const params = new URLSearchParams({
     shareActive: "true",
     mini: "true",
@@ -435,11 +510,13 @@ async function renderCertificateCanvas(cert: BayrsCertificate): Promise<HTMLCanv
   ctx.fillText(pillText, pillX + 60, 205);
 
   // Main editorial block
+  const tier = getCertificateTier(cert);
+  const tierMeta = certificateTierInfo[tier];
   const kickerText = cert.edition
-    ? `✦ ${cert.edition.toUpperCase()} · ALLGEMEINWISSEN-MEISTER`
-    : "✦ ALLGEMEINWISSEN-MEISTER · 100 % FEHLERFREI";
+    ? `✦ ${cert.edition.toUpperCase()} · ${tierMeta.badge}`
+    : `✦ ${tierMeta.badge}`;
   ctx.font = `650 25px ${monoStack}`;
-  ctx.fillStyle = "#67e8f9";
+  ctx.fillStyle = tierMeta.accentColor;
   ctx.fillText(kickerText, padX, 420);
 
   const displayName = cert.recipientName.trim() || "BAYRS-Mitglied";
@@ -462,11 +539,7 @@ async function renderCertificateCanvas(cert: BayrsCertificate): Promise<HTMLCanv
 
   ctx.font = `450 40px ${fontStack}`;
   ctx.fillStyle = "#cbdcf2";
-  ctx.fillText(
-    "Hat alle 100 schweren Fragen des BAYRS-Allgemeinwissen-Quiz fehlerfrei bestanden.",
-    padX,
-    682,
-  );
+  ctx.fillText(tierMeta.statement, padX, 682);
 
   // 4-column glass spec cards
   const cardTop = 835;
@@ -474,8 +547,8 @@ async function renderCertificateCanvas(cert: BayrsCertificate): Promise<HTMLCanv
   const cardGap = 28;
   const cardW = (width - padX * 2 - cardGap * 3) / 4;
   const specs = [
-    { label: "ERGEBNIS", value: `${cert.score} / ${cert.totalQuestions}`, color: "#f8fafc", mono: false },
-    { label: "STUFE", value: "Schwer", color: "#67e8f9", mono: false },
+    { label: "STATUS", value: "Bestanden", color: "#f8fafc", mono: false },
+    { label: "STUFE", value: `${tierMeta.label} (${tierMeta.totalQuestions})`, color: tierMeta.accentColor, mono: false },
     { label: "AUSGESTELLT", value: formatCertificateDate(cert.issuedAt), color: "#f8fafc", mono: false },
     { label: "ZERTIFIKAT-ID", value: cert.id, color: "#6ee7b7", mono: true },
   ];

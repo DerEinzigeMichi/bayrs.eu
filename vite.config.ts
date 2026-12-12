@@ -13,6 +13,7 @@ export default defineConfig({
         imprint: "impressum.html",
         privacy: "datenschutz.html",
         terms: "nutzungsbedingungen.html",
+        quiz: "quiz.html",
         account: "konto.html",
         certificate: "zertifikat.html",
       },

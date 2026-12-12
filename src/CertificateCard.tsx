@@ -4,9 +4,11 @@ import {
   buildCertificateVerifyUrl,
   buildLinkedInAddToProfileUrl,
   buildLinkedInSharePostUrl,
+  certificateTierInfo,
   exportCertificatePdf,
   exportCertificatePng,
   formatCertificateDate,
+  getCertificateTier,
   type BayrsCertificate,
 } from "./certificates";
 
@@ -43,16 +45,18 @@ export function CertificateCard({ certificate, interactive = true, titleId }: Ce
 
   const displayName = certificate.recipientName.trim() || "BAYRS-Mitglied";
   const formattedDate = formatCertificateDate(certificate.issuedAt);
+  const tier = getCertificateTier(certificate);
+  const tierMeta = certificateTierInfo[tier];
   const isVerified = certificate.verified === true;
   const isSample = certificate.edition === "Muster-Ansicht";
   const statusLabel = isVerified
-    ? "Offizielles Meister-Zertifikat"
+    ? `Offizielles ${tierMeta.label}-Zertifikat`
     : isSample
       ? "Muster-Vorschau"
       : "Nicht verifiziert";
   const kickerText = certificate.edition
-    ? `${certificate.edition} · Allgemeinwissen-Meister`
-    : "Allgemeinwissen-Meister · 100 % Fehlerfrei";
+    ? `${certificate.edition} · ${tierMeta.badge}`
+    : tierMeta.badge;
 
   return (
     <div className="bayrs-cert-stage">
@@ -99,19 +103,18 @@ export function CertificateCard({ certificate, interactive = true, titleId }: Ce
             {displayName}
           </h3>
           <p className="bayrs-cert-statement">
-            Hat alle <strong>100 schweren Fragen</strong> des BAYRS-Allgemeinwissen-Quiz
-            fehlerfrei bestanden.
+            {tierMeta.statement}
           </p>
         </div>
 
         <dl className="bayrs-cert-meta">
           <div className="bayrs-cert-meta-item">
-            <dt>Ergebnis</dt>
-            <dd>{certificate.score} / {certificate.totalQuestions}</dd>
+            <dt>Status</dt>
+            <dd>Bestanden</dd>
           </div>
           <div className="bayrs-cert-meta-item">
             <dt>Stufe</dt>
-            <dd>Schwer</dd>
+            <dd>{tierMeta.label} ({tierMeta.totalQuestions})</dd>
           </div>
           <div className="bayrs-cert-meta-item">
             <dt>Ausgestellt</dt>
