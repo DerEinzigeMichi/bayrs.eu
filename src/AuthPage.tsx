@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { FunctionsHttpError, type Provider, type Session } from "@supabase/supabase-js";
 import { certificateTierInfo, getCertificateTier, loadStoredCertificate } from "./certificates";
+import ConfirmModal from "./ConfirmModal";
 import { githubAuthEnabled, googleAuthEnabled, supabase, supabaseConfigMissing } from "./supabase";
 
 const accountUrl = () => new URL("./konto.html", window.location.href).toString();
@@ -63,6 +64,7 @@ export default function AuthPage() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [accountDeleted, setAccountDeleted] = useState(false);
+  const [pendingDeleteProviders, setPendingDeleteProviders] = useState<DeletionProvider[] | null>(null);
   const deletionProcessing = useRef(false);
 
   async function beginProviderAuthorization(flow: AccountDeletionFlow, provider: DeletionProvider) {
@@ -290,14 +292,25 @@ export default function AuthPage() {
         return;
       }
 
-      const providerNames = providers.map((provider) => provider === "google" ? "Google" : "GitHub").join(" und ");
-      const confirmed = window.confirm(
-        `Nur dein BAYRS-Konto und die bei BAYRS gespeicherten Kontodaten werden gelöscht. Achtung: Auch ein gespeichertes BAYRS-Zertifikat wird dabei endgültig gelöscht und ist danach unwiderruflich weg. Du musst ${providerNames} nacheinander erneut bestätigen, damit alle Freigaben für BAYRS widerrufen werden können. Deine Anbieter-Konten und alle anderen dort gespeicherten Daten bleiben unverändert. Fortfahren?`,
-      );
-      if (!confirmed) return;
+      setPendingDeleteProviders(providers);
+    } catch (deletionError) {
+      window.sessionStorage.removeItem(deletionFlowKey);
+      setError(deletionError instanceof Error ? deletionError.message : "Die Kontolöschung ist fehlgeschlagen.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
+  async function confirmDeleteAccount() {
+    if (!supabase || !session || !pendingDeleteProviders) return;
+    const providers = pendingDeleteProviders;
+    setPendingDeleteProviders(null);
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
       const flow: AccountDeletionFlow = {
-        userId: data.user.id,
+        userId: session.user.id,
         providers,
         tokens: {},
         pendingProvider: null,
@@ -464,6 +477,18 @@ export default function AuthPage() {
           Supabase verwendet.
         </p>
       </section>
+
+      <ConfirmModal
+        cancelLabel="Abbrechen"
+        confirmLabel="Ja, Konto löschen"
+        kicker="KONTO LÖSCHEN"
+        message={`Nur dein BAYRS-Konto und die bei BAYRS gespeicherten Kontodaten werden gelöscht. Achtung: Auch ein gespeichertes BAYRS-Zertifikat wird dabei endgültig gelöscht und ist danach unwiderruflich weg. Du musst ${(pendingDeleteProviders ?? []).map((provider) => (provider === "google" ? "Google" : "GitHub")).join(" und ")} nacheinander erneut bestätigen, damit alle Freigaben für BAYRS widerrufen werden können. Deine Anbieter-Konten bleiben unverändert.`}
+        onCancel={() => setPendingDeleteProviders(null)}
+        onConfirm={() => void confirmDeleteAccount()}
+        open={pendingDeleteProviders !== null}
+        title="BAYRS-Konto endgültig löschen?"
+        tone="danger"
+      />
     </div>
   );
 }

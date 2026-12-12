@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { CertificateActions, CertificateCard } from "./CertificateCard";
 import Confetti from "./Confetti";
+import ConfirmModal from "./ConfirmModal";
 import {
   certificateTierInfo,
   generateCertificateId,
@@ -215,6 +216,14 @@ export default function QuizGame({ user }: { user: User }) {
   const [deletingCert, setDeletingCert] = useState(false);
   const [confettiActive, setConfettiActive] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [confirmDialog, setConfirmDialog] = useState<{
+    kicker: string;
+    title: string;
+    message: string;
+    confirmLabel: string;
+    tone?: "default" | "danger";
+    onConfirm: () => void;
+  } | null>(null);
 
   const deckRef = useRef<Record<QuizDifficultySelection, QuizQuestion[]>>({
     mixed: [],
@@ -378,16 +387,7 @@ export default function QuizGame({ user }: { user: User }) {
     });
   }
 
-  function startTierChallenge(challenge: (typeof tierChallenges)[number]) {
-    if ((game.status === "playing" || game.status === "answered") && completedCount > 0) {
-      const activeTier = resolveEarnedTier(difficulty, activeCount, mode);
-      const currentName = activeTier ? certificateTierInfo[activeTier].label : "die aktuelle Runde";
-      const confirmed = window.confirm(
-        `Möchtest du wirklich ${currentName} (${completedCount} / ${activeCount}) abbrechen und ${challenge.label} starten?`,
-      );
-      if (!confirmed) return;
-    }
-
+  function executeTierChallenge(challenge: (typeof tierChallenges)[number]) {
     setDifficulty(challenge.difficulty);
     setMode("knockout");
     setQuestionCount(challenge.count);
@@ -397,6 +397,32 @@ export default function QuizGame({ user }: { user: User }) {
     );
     startRound(challenge.difficulty, challenge.count);
     showToast(`${challenge.icon} ${challenge.label}-Challenge gestartet (${challenge.subtitle}).`);
+  }
+
+  function startTierChallenge(challenge: (typeof tierChallenges)[number]) {
+    if ((game.status === "playing" || game.status === "answered") && completedCount > 0) {
+      const activeTier = resolveEarnedTier(difficulty, activeCount, mode);
+      const currentName = activeTier ? certificateTierInfo[activeTier].label : "die aktuelle Runde";
+      const isSameTier = activeTier === challenge.tier;
+      setConfirmDialog({
+        kicker: "RUNDE WECHSELN",
+        title: isSameTier
+          ? `${currentName} neu starten?`
+          : `Wirklich ${currentName} abbrechen?`,
+        message: isSameTier
+          ? `Du bist gerade bei Frage ${completedCount} von ${activeCount}. Möchtest du die aktuelle Runde wirklich abbrechen und neu starten?`
+          : `Du bist gerade bei Frage ${completedCount} von ${activeCount} in ${currentName}. Möchtest du abbrechen und ${challenge.label} starten?`,
+        confirmLabel: isSameTier ? "Ja, neu starten" : `Ja, ${challenge.label} starten`,
+        tone: "default",
+        onConfirm: () => {
+          setConfirmDialog(null);
+          executeTierChallenge(challenge);
+        },
+      });
+      return;
+    }
+
+    executeTierChallenge(challenge);
   }
 
   function startQuiz() {
@@ -580,17 +606,8 @@ export default function QuizGame({ user }: { user: User }) {
     });
   }, [awardCertificateForTier, difficulty, mode, triggerConfetti]);
 
-  async function handleSaveCertificateName() {
+  async function executeSaveCertificateName(cleanedName: string) {
     if (!savedCertificate || savedCertificate.nameLocked || savingCertName) return;
-    const cleanedName = certificateName.trim();
-    if (!cleanedName) {
-      showToast("Bitte gib zuerst einen Namen für dein Zertifikat ein.");
-      return;
-    }
-    const confirmed = window.confirm(
-      `Möchtest du den Namen „${cleanedName}“ endgültig auf deinem Zertifikat festlegen? Danach kann er nicht mehr geändert werden.`,
-    );
-    if (!confirmed) return;
 
     const updated: BayrsCertificate = {
       ...savedCertificate,
@@ -624,13 +641,28 @@ export default function QuizGame({ user }: { user: User }) {
     );
   }
 
-  async function handleDeleteCertificate() {
-    if (!savedCertificate || deletingCert) return;
-    const confirmed = window.confirm(
-      "Möchtest du dein gespeichertes BAYRS-Zertifikat wirklich aus deinem Konto entfernen? Diese Aktion kann nicht rückgängig gemacht werden.",
-    );
-    if (!confirmed) return;
+  function handleSaveCertificateName() {
+    if (!savedCertificate || savedCertificate.nameLocked || savingCertName) return;
+    const cleanedName = certificateName.trim();
+    if (!cleanedName) {
+      showToast("Bitte gib zuerst einen Namen für dein Zertifikat ein.");
+      return;
+    }
+    setConfirmDialog({
+      kicker: "NAME FESTLEGEN",
+      title: "Name endgültig speichern?",
+      message: `Möchtest du den Namen „${cleanedName}“ endgültig auf deinem Zertifikat festlegen? Danach kann er nicht mehr geändert werden.`,
+      confirmLabel: "Endgültig festlegen",
+      tone: "default",
+      onConfirm: () => {
+        setConfirmDialog(null);
+        void executeSaveCertificateName(cleanedName);
+      },
+    });
+  }
 
+  async function executeDeleteCertificate() {
+    if (!savedCertificate || deletingCert) return;
     setDeletingCert(true);
     const { syncedToCloud } = await removeStoredCertificate(user);
     setDeletingCert(false);
@@ -643,6 +675,22 @@ export default function QuizGame({ user }: { user: User }) {
     );
   }
 
+  function handleDeleteCertificate() {
+    if (!savedCertificate || deletingCert) return;
+    setConfirmDialog({
+      kicker: "ZERTIFIKAT LÖSCHEN",
+      title: "Zertifikat endgültig entfernen?",
+      message:
+        "Möchtest du dein gespeichertes BAYRS-Zertifikat wirklich aus deinem Konto entfernen? Diese Aktion kann nicht rückgängig gemacht werden.",
+      confirmLabel: "Zertifikat löschen",
+      tone: "danger",
+      onConfirm: () => {
+        setConfirmDialog(null);
+        void executeDeleteCertificate();
+      },
+    });
+  }
+
   useEffect(() => {
     if (activeModal !== "none") {
       modalCloseRef.current?.focus();
@@ -651,6 +699,7 @@ export default function QuizGame({ user }: { user: User }) {
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
+      if (confirmDialog !== null) return;
       if (event.key === "Escape" && activeModal !== "none") {
         event.preventDefault();
         setActiveModal("none");
@@ -682,7 +731,7 @@ export default function QuizGame({ user }: { user: User }) {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [activeModal, chooseAnswer, continueQuiz, game.status]);
+  }, [activeModal, chooseAnswer, confirmDialog, continueQuiz, game.status]);
 
   function stageClassName(stageIndex: number) {
     const result = game.stageResults[stageIndex];
@@ -1207,6 +1256,17 @@ export default function QuizGame({ user }: { user: User }) {
           </div>
         </div>
       )}
+      <ConfirmModal
+        cancelLabel="Abbrechen"
+        confirmLabel={confirmDialog?.confirmLabel ?? "Bestätigen"}
+        kicker={confirmDialog?.kicker ?? "BESTÄTIGUNG"}
+        message={confirmDialog?.message ?? ""}
+        onCancel={() => setConfirmDialog(null)}
+        onConfirm={() => confirmDialog?.onConfirm()}
+        open={confirmDialog !== null}
+        title={confirmDialog?.title ?? ""}
+        tone={confirmDialog?.tone ?? "default"}
+      />
     </section>
   );
 }
