@@ -379,6 +379,15 @@ export default function QuizGame({ user }: { user: User }) {
   }
 
   function startTierChallenge(challenge: (typeof tierChallenges)[number]) {
+    if ((game.status === "playing" || game.status === "answered") && completedCount > 0) {
+      const activeTier = resolveEarnedTier(difficulty, activeCount, mode);
+      const currentName = activeTier ? certificateTierInfo[activeTier].label : "die aktuelle Runde";
+      const confirmed = window.confirm(
+        `Möchtest du wirklich ${currentName} (${completedCount} / ${activeCount}) abbrechen und ${challenge.label} starten?`,
+      );
+      if (!confirmed) return;
+    }
+
     setDifficulty(challenge.difficulty);
     setMode("knockout");
     setQuestionCount(challenge.count);
@@ -754,47 +763,47 @@ export default function QuizGame({ user }: { user: User }) {
         </div>
       </div>
 
-      {game.status === "ready" && (
-        <div className="quiz-ready-stack">
-          <div className="quiz-tier-grid" role="group" aria-label="Zertifikat-Challenges">
-            {tierChallenges.map((challenge) => {
-              const isSelected =
-                difficulty === challenge.difficulty &&
-                questionCount === challenge.count &&
-                mode === "knockout";
-              return (
-                <button
-                  className={`quiz-tier-card is-${challenge.tier}${isSelected ? " is-selected" : ""}`}
-                  key={challenge.tier}
-                  onClick={() => startTierChallenge(challenge)}
-                  type="button"
-                >
-                  <div className="quiz-tier-card-top">
-                    <span className="quiz-tier-icon" aria-hidden="true">{challenge.icon}</span>
-                    <strong>{challenge.label}</strong>
-                  </div>
-                  <span>{challenge.subtitle}</span>
-                  <small>Starten →</small>
-                </button>
-              );
-            })}
-          </div>
+      <div className="quiz-tier-grid" role="group" aria-label="Zertifikat-Challenges">
+        {tierChallenges.map((challenge) => {
+          const isSelected =
+            difficulty === challenge.difficulty &&
+            questionCount === challenge.count &&
+            mode === "knockout";
+          const isActiveRound =
+            isSelected && (game.status === "playing" || game.status === "answered");
+          return (
+            <button
+              className={`quiz-tier-card is-${challenge.tier}${isSelected ? " is-selected" : ""}`}
+              key={challenge.tier}
+              onClick={() => startTierChallenge(challenge)}
+              type="button"
+            >
+              <div className="quiz-tier-card-top">
+                <span className="quiz-tier-icon" aria-hidden="true">{challenge.icon}</span>
+                <strong>{challenge.label}</strong>
+              </div>
+              <span>{challenge.subtitle}</span>
+              <small>{isActiveRound ? "Aktiv · Neustarten" : "Starten →"}</small>
+            </button>
+          );
+        })}
+      </div>
 
-          <div className="quiz-intro">
-            <span className="quiz-intro-mark" aria-hidden="true">{questionCount}</span>
-            <div className="quiz-intro-copy">
-              <h3>Bereit für {questionCount} zufällige Fragen?</h3>
-              <p>
-                Jede Runde bietet dir <strong>3 Joker</strong> (1× Antwort streichen, 1× Frage
-                tauschen, 1× Hinweis). In Bronze, Silber und Gold darfst du dir je nach Stufe
-                2, 3 oder 5 Fehler erlauben.
-              </p>
-              {!savedCertificate && (
-                <a className="quiz-intro-cert-link" href="./zertifikat.html">
-                  Muster-Zertifikat ansehen ↗
-                </a>
-              )}
-            </div>
+      {game.status === "ready" && (
+        <div className="quiz-intro">
+          <span className="quiz-intro-mark" aria-hidden="true">{questionCount}</span>
+          <div className="quiz-intro-copy">
+            <h3>Bereit für {questionCount} zufällige Fragen?</h3>
+            <p>
+              Jede Runde bietet dir <strong>3 Joker</strong> (1× Antwort streichen, 1× Frage
+              tauschen, 1× Hinweis). In Bronze, Silber und Gold darfst du dir je nach Stufe
+              2, 3 oder 5 Fehler erlauben.
+            </p>
+            {!savedCertificate && (
+              <a className="quiz-intro-cert-link" href="./zertifikat.html">
+                Muster-Zertifikat ansehen ↗
+              </a>
+            )}
           </div>
         </div>
       )}
@@ -1075,15 +1084,6 @@ export default function QuizGame({ user }: { user: User }) {
                     </select>
                   </label>
                 </div>
-
-                <button
-                  className="quiz-preset-btn"
-                  onClick={() => startTierChallenge(tierChallenges[2])}
-                  type="button"
-                >
-                  <span>🥇 Gold-Challenge starten</span>
-                  <small>100 Fragen · Schwer · 5 Leben</small>
-                </button>
 
                 <div className="quiz-modal-actions">
                   <button className="quiz-modal-secondary" onClick={() => setActiveModal("none")} type="button">
