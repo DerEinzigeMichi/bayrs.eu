@@ -342,7 +342,7 @@ export default function AuthPage() {
 
   return (
     <div className="inner-page">
-      <section className="account-page">
+      <section className={`account-page${!session ? " is-guest" : ""}`}>
         {!session && (
           <div className="account-heading">
             <span className="section-label">BAYRS / KONTO &amp; ANMELDUNG</span>

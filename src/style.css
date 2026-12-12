@@ -856,6 +856,7 @@ button { font: inherit; }
 
 /* Account & Quiz Area */
 .account-page { max-width: 1040px; min-height: calc(100vh - 152px); margin: 0 auto; padding: 82px 28px 104px; }
+.account-page.is-guest { max-width: 640px; }
 .account-heading { max-width: 760px; margin: 0 0 34px; }
 .account-heading h1 {
   font-size: clamp(48px, 7.8vw, 80px);
@@ -881,7 +882,7 @@ button { font: inherit; }
 }
 .account-notice { display: grid; gap: 8px; }
 .account-notice p { margin: 0; color: var(--muted); }
-.account-login-layout { display: grid; grid-template-columns: minmax(0, 1fr); max-width: 560px; gap: 22px; }
+.account-login-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; }
 .account-login-panel { display: flex; flex-direction: column; justify-content: flex-start; gap: 24px; }
 .account-cert-teaser {
   display: flex;
