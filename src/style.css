@@ -752,7 +752,16 @@ button { font: inherit; }
   overflow-wrap: break-word;
   hyphens: auto;
 }
-.about-copy p { max-width: 440px; }
+.about-copy p { max-width: 480px; }
+.about-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 26px;
+}
+.about-cards-section {
+  padding: 20px max(32px, calc((100% - 1136px) / 2)) 88px;
+}
 .hero-portrait {
   height: 470px;
   max-width: 390px;
@@ -1645,6 +1654,7 @@ button { font: inherit; }
   .services-section { padding: 88px 32px 96px; gap: 40px; }
   .contact-section { padding: 84px 32px; gap: 36px; }
   .about-page { padding: 68px 32px; gap: 40px; }
+  .about-cards-section { padding: 12px 32px 72px; }
   .about-note { padding: 76px 32px; gap: 40px; }
   .contact-page { padding: 84px 32px; gap: 36px; }
   .site-footer { padding: 20px 32px; }
@@ -1685,6 +1695,7 @@ button { font: inherit; }
   .profile-hero-body { padding: 0 26px 28px; grid-template-columns: 120px minmax(0, 1fr); gap: 22px; }
   .profile-avatar { width: 120px; height: 120px; margin-top: -54px; }
   .profile-sections { padding: 8px 28px 36px; }
+  .about-cards-section { padding: 8px 28px 60px; }
   .profile-grid { grid-template-columns: 1fr; }
   .home-quiz-callout { padding: 16px 28px 56px; }
   .quiz-public-grid { grid-template-columns: 1fr; }
@@ -1815,7 +1826,8 @@ button { font: inherit; }
     border-radius: 20px;
   }
 
-  .about-page { padding: 48px 20px 56px; gap: 28px; }
+  .about-page { padding: 48px 20px 44px; gap: 28px; }
+  .about-cards-section { padding: 8px 20px 56px; }
   .about-copy h1, .contact-page h1 { font-size: clamp(42px, 12vw, 68px); letter-spacing: -.055em; }
   .contact-page {
     min-height: 0;

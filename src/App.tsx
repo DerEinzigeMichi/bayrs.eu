@@ -253,32 +253,75 @@ function HomePage() {
 }
 
 function AboutPage() {
+  const aboutCards = [
+    {
+      kicker: "STUDIUM & FOKUS",
+      title: "IT-Studium & Web-Praxis",
+      text: "Im Studium und in eigenen Projekten beschäftige ich mich vor allem mit moderner Webentwicklung, TypeScript, React und sauber strukturierten Schnittstellen.",
+      tags: ["TypeScript", "React", "Vite", "Clean Code"],
+    },
+    {
+      kicker: "SICHERHEIT & DATENSCHUTZ",
+      title: "Security by Design",
+      text: "Mich interessiert, wie Web-Apps ohne unnötige Daten auskommen: strenge CSP-Regeln, OAuth mit PKCE, kryptografisch signierte Zertifikate und keine Tracking-Skripte.",
+      tags: ["OAuth + PKCE", "CSP", "ECDSA P-256", "Datensparsam"],
+    },
+    {
+      kicker: "PROJEKT BAYRS.EU",
+      title: "Vom Portfolio zum Quiz",
+      text: "bayrs.eu ist mein persönlicher Platz zum Ausprobieren — vom LinkedIn-artigen Profil bis zum 600-Fragen-Quiz mit Bronze-, Silber- und Gold-Zertifikaten.",
+      tags: ["600 Fragen", "3 Stufen", "0 € Betrieb"],
+    },
+    {
+      kicker: "ABSEITS VOM BILDSCHIRM",
+      title: "Draußen unterwegs",
+      text: "Den Ausgleich zum Code finde ich draußen in der Natur rund um Wien und Niederösterreich — beim Wandern, Unterwegssein und Entdecken neuer Ecken.",
+      tags: ["Wien & NÖ", "Draußen", "Ausgleich"],
+    },
+  ];
+
   return (
     <div className="inner-page">
       <section className="about-page page-hero" data-reveal>
         <div className="about-copy">
-          <span className="section-label">ÜBER MICH / NÄHE WIEN, ÖSTERREICH</span>
-          <h1>Hi, ich bin<br />Michael<span className="highlight">.</span></h1>
+          <span className="section-label">ÜBER MICH · NÄHE WIEN, ÖSTERREICH</span>
+          <h1>
+            Michael Bayr<span className="highlight">.</span>
+          </h1>
           <p>
-            IT-Student, neugierig auf Technologie und gern draußen unterwegs. Ich mag es,
-            Neues zu lernen und Ideen aus unterschiedlichen Blickwinkeln zu betrachten.
+            Ich bin Michael, IT-Student aus Stockerau bei Wien. Auf bayrs.eu verbinde ich mein
+            persönliches Profil mit konkreten Projekten rund um Webentwicklung, IT-Sicherheit und
+            einem eigenen Wissensquiz.
           </p>
+          <div className="about-hero-actions">
+            <a className="account-button cert-cta-link" href="./quiz.html">
+              Zum Quiz &amp; Zertifikat ↗
+            </a>
+            <a className="quiz-modal-secondary cert-cta-link" href="./contact.html">
+              Kontakt aufnehmen
+            </a>
+          </div>
         </div>
         <figure className="hero-portrait">
           <img src={michaelPortrait} alt="Michael Bayr am Wasser vor einer Felskulisse" />
-          <figcaption>MICHAEL BAYR <span>·</span> AUF ENTDECKUNGSTOUR</figcaption>
+          <figcaption>MICHAEL BAYR <span>·</span> NÄHE WIEN, ÖSTERREICH</figcaption>
           <span className="portrait-mark" aria-hidden="true">MB.</span>
         </figure>
       </section>
-      <section className="about-note" data-reveal>
-        <span className="section-label">EIN BISSCHEN ÜBER MICH</span>
-        <div>
-          <h2>Technik verstehen.<br /><span>Neugierig bleiben.</span></h2>
-          <p>
-            Diese Website ist mein persönlicher Platz im Web — zum Vorstellen, Entdecken
-            und Weiterlernen. Hier sammle ich Gedanken und Interessen, die mich gerade
-            beschäftigen.
-          </p>
+      <section className="about-cards-section" aria-label="Mehr über Michael Bayr">
+        <div className="profile-grid">
+          {aboutCards.map((card) => (
+            <article className="profile-info-card" data-reveal key={card.title}>
+              <span className="section-label">{card.kicker}</span>
+              <h2>{card.title}</h2>
+              <p>{card.text}</p>
+              <div className="profile-tag-row">
+                {card.tags.map((tag) => (
+                  <span key={tag}>{tag}</span>
+                ))}
+              </div>
+            </article>
+          ))}
         </div>
       </section>
     </div>
