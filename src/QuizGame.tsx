@@ -170,6 +170,121 @@ function shuffleAnswers(question: QuizQuestion): QuizQuestion {
   };
 }
 
+const QUIZ_SESSION_PREFIX = "bayrs-quiz-session-";
+const QUIZ_SESSION_TTL_MS = 24 * 60 * 60 * 1000;
+
+interface SavedQuizSession {
+  difficulty: QuizDifficultySelection;
+  mode: QuizMode;
+  questionCount: number;
+  game: QuizState;
+  savedAt: number;
+}
+
+function isValidSavedQuestion(value: unknown): value is QuizQuestion {
+  if (typeof value !== "object" || value === null) return false;
+  const record = value as Record<string, unknown>;
+  return (
+    typeof record.category === "string" &&
+    typeof record.prompt === "string" &&
+    Array.isArray(record.answers) &&
+    record.answers.length === 3 &&
+    record.answers.every((item) => typeof item === "string") &&
+    (record.correctAnswer === 0 || record.correctAnswer === 1 || record.correctAnswer === 2)
+  );
+}
+
+function loadSavedQuizSession(userId: string): SavedQuizSession | null {
+  try {
+    const raw = window.localStorage.getItem(`${QUIZ_SESSION_PREFIX}${userId}`);
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== "object" || parsed === null) return null;
+    const record = parsed as Record<string, unknown>;
+
+    if (
+      typeof record.savedAt !== "number" ||
+      Date.now() - record.savedAt > QUIZ_SESSION_TTL_MS ||
+      (record.difficulty !== "mixed" &&
+        record.difficulty !== "easy" &&
+        record.difficulty !== "medium" &&
+        record.difficulty !== "hard") ||
+      (record.mode !== "knockout" && record.mode !== "practice") ||
+      typeof record.questionCount !== "number" ||
+      typeof record.game !== "object" ||
+      record.game === null
+    ) {
+      return null;
+    }
+
+    const g = record.game as Record<string, unknown>;
+    if (
+      (g.status !== "playing" && g.status !== "answered") ||
+      !Array.isArray(g.questions) ||
+      g.questions.length === 0 ||
+      !g.questions.every(isValidSavedQuestion) ||
+      typeof g.questionIndex !== "number" ||
+      g.questionIndex < 0 ||
+      g.questionIndex >= g.questions.length ||
+      !Array.isArray(g.stageResults) ||
+      g.stageResults.length !== g.questions.length ||
+      typeof g.score !== "number" ||
+      typeof g.streak !== "number" ||
+      typeof g.livesLeft !== "number" ||
+      typeof g.maxLives !== "number" ||
+      typeof g.eliminateUsed !== "boolean" ||
+      typeof g.swapUsed !== "boolean" ||
+      typeof g.hintUsed !== "boolean" ||
+      !Array.isArray(g.eliminatedIndices) ||
+      typeof g.showHint !== "boolean"
+    ) {
+      return null;
+    }
+
+    return {
+      difficulty: record.difficulty,
+      mode: record.mode,
+      questionCount: record.questionCount,
+      savedAt: record.savedAt,
+      game: {
+        questions: g.questions,
+        questionIndex: g.questionIndex,
+        selectedAnswer: typeof g.selectedAnswer === "number" ? g.selectedAnswer : null,
+        lastAnswerCorrect: typeof g.lastAnswerCorrect === "boolean" ? g.lastAnswerCorrect : null,
+        stageResults: g.stageResults as StageResult[],
+        score: g.score,
+        streak: g.streak,
+        livesLeft: g.livesLeft,
+        maxLives: g.maxLives,
+        eliminateUsed: g.eliminateUsed,
+        swapUsed: g.swapUsed,
+        hintUsed: g.hintUsed,
+        eliminatedIndices: g.eliminatedIndices.filter((n): n is number => typeof n === "number"),
+        showHint: g.showHint,
+        status: g.status,
+      },
+    };
+  } catch {
+    return null;
+  }
+}
+
+function saveQuizSession(userId: string, session: SavedQuizSession) {
+  try {
+    window.localStorage.setItem(`${QUIZ_SESSION_PREFIX}${userId}`, JSON.stringify(session));
+  } catch {
+    // Ignore storage quota or private browsing errors
+  }
+}
+
+function clearQuizSession(userId: string) {
+  try {
+    window.localStorage.removeItem(`${QUIZ_SESSION_PREFIX}${userId}`);
+  } catch {
+    // Ignore storage access errors
+  }
+}
+
 function createEmptyQuiz(count: number, selection: QuizDifficultySelection = "mixed"): QuizState {
   const maxLives = livesByDifficulty[selection];
   return {
@@ -198,10 +313,17 @@ export default function QuizGame({
   user: User;
   onFocusModeChange?: (inFocus: boolean) => void;
 }) {
-  const [difficulty, setDifficulty] = useState<QuizDifficultySelection>("mixed");
-  const [mode, setMode] = useState<QuizMode>("knockout");
-  const [questionCount, setQuestionCount] = useState<number>(25);
-  const [game, setGame] = useState<QuizState>(() => createEmptyQuiz(25));
+  const restoredSessionRef = useRef<SavedQuizSession | null>(loadSavedQuizSession(user.id));
+  const [difficulty, setDifficulty] = useState<QuizDifficultySelection>(
+    () => restoredSessionRef.current?.difficulty ?? "mixed",
+  );
+  const [mode, setMode] = useState<QuizMode>(() => restoredSessionRef.current?.mode ?? "knockout");
+  const [questionCount, setQuestionCount] = useState<number>(
+    () => restoredSessionRef.current?.questionCount ?? 25,
+  );
+  const [game, setGame] = useState<QuizState>(
+    () => restoredSessionRef.current?.game ?? createEmptyQuiz(25),
+  );
   const [activeModal, setActiveModal] = useState<ActiveModal>("none");
   const [savedCertificates, setSavedCertificates] = useState<StoredCertificatesMap>(() =>
     loadStoredCertificates(user),
@@ -348,8 +470,26 @@ export default function QuizGame({
 
   useEffect(() => {
     onFocusModeChange?.(isInFocusRound);
-    return () => onFocusModeChange?.(false);
+    document.body.classList.toggle("quiz-focus-active", isInFocusRound);
+    return () => {
+      onFocusModeChange?.(false);
+      document.body.classList.remove("quiz-focus-active");
+    };
   }, [isInFocusRound, onFocusModeChange]);
+
+  useEffect(() => {
+    if (game.status === "playing" || game.status === "answered") {
+      saveQuizSession(user.id, {
+        difficulty,
+        mode,
+        questionCount,
+        game,
+        savedAt: Date.now(),
+      });
+    } else {
+      clearQuizSession(user.id);
+    }
+  }, [difficulty, game, mode, questionCount, user.id]);
 
   const activeTierChallenge = tierChallenges.find(
     (challenge) =>
@@ -1068,7 +1208,7 @@ export default function QuizGame({
                   onClick={useEliminateJoker}
                   type="button"
                 >
-                  ✂️ 1 streichen
+                  ✂️ Streichen
                 </button>
                 <button
                   className="quiz-joker-btn"
@@ -1168,9 +1308,11 @@ export default function QuizGame({
         </div>
       )}
 
-      <p className="quiz-privacy">
-        Quizrunden und Antworten bleiben im Arbeitsspeicher deines Browsers. Nur ein bestandenes Bronze-, Silber- oder Gold-Zertifikat wird privat in deinem eigenen BAYRS-Konto gespeichert.
-      </p>
+      {!isInFocusRound && (
+        <p className="quiz-privacy">
+          Laufende Quizrunden werden nur lokal in deinem Browser zwischengespeichert (max. 24 Std.), damit dein Fortschritt beim Neuladen erhalten bleibt. Nur bestandene Bronze-, Silber- oder Gold-Zertifikate werden privat in deinem BAYRS-Konto gespeichert.
+        </p>
+      )}
 
       {activeModal !== "none" && (
         <div

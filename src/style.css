@@ -70,14 +70,25 @@ button { font: inherit; }
 }
 .scroll-progress {
   position: absolute;
-  top: 0;
+  bottom: -1px;
   left: 0;
   right: 0;
-  height: 2.5px;
+  height: 2px;
   transform-origin: 0 50%;
   background: linear-gradient(90deg, #06b6d4, #3b82f6, #34d399);
   z-index: 2;
   pointer-events: none;
+}
+body.quiz-focus-active .site-header,
+body.quiz-focus-active .site-footer {
+  display: none;
+}
+body.quiz-focus-active .inner-page {
+  min-height: 100dvh;
+}
+body.quiz-focus-active .account-page {
+  min-height: 100dvh;
+  padding: 24px 20px 36px;
 }
 .header-inner {
   width: min(1200px, 100%);
@@ -2084,6 +2095,20 @@ button { font: inherit; }
   .quiz-stage { min-height: 32px; font-size: 9.5px; border-radius: 9px; }
   .quiz-question { padding: 18px 16px; }
   .quiz-next { width: 100%; margin-left: 0; }
+  body.quiz-focus-active .account-page { padding: 12px 10px 24px; }
+  .quiz-game.is-focus-mode { padding: 12px 10px; gap: 10px; border-radius: 18px; }
+  .quiz-game.is-focus-mode .quiz-round { gap: 10px; }
+  .quiz-game.is-focus-mode .quiz-focus-bar { padding: 8px 10px; gap: 6px 8px; border-radius: 13px; }
+  .quiz-game.is-focus-mode .quiz-exit-btn { min-height: 34px; padding: 5px 11px; font-size: 11.5px; }
+  .quiz-game.is-focus-mode .quiz-focus-help { width: 34px; height: 34px; font-size: 12px; }
+  .quiz-game.is-focus-mode .quiz-jokers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; width: 100%; }
+  .quiz-game.is-focus-mode .quiz-joker-btn { justify-content: center; min-height: 32px; padding: 0 6px; font-size: 11px; }
+  .quiz-game.is-focus-mode .quiz-question { padding: 14px 12px; gap: 10px; border-radius: 16px; }
+  .quiz-game.is-focus-mode .quiz-question h3 { font-size: 17px; line-height: 1.3; }
+  .quiz-game.is-focus-mode .quiz-answers { gap: 8px; }
+  .quiz-game.is-focus-mode .quiz-answer { min-height: 44px; padding: 9px 11px; font-size: 13.5px; }
+  .quiz-game.is-focus-mode .quiz-feedback { padding: 10px 12px; font-size: 12.5px; line-height: 1.45; }
+  .quiz-game.is-focus-mode .quiz-hint { display: none; }
 
   .quiz-modal-backdrop { padding: 12px; }
   .quiz-modal { padding: 22px 16px; border-radius: 22px; max-height: 94vh; }

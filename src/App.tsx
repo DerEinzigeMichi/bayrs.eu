@@ -403,7 +403,7 @@ function TermsPage() {
         <span className="section-label">INFORMATIONEN</span>
         <h1>Nutzungsbedingungen</h1>
         <div className="legal-copy">
-          <p><strong>Stand:</strong> 12. Dezember 2026</p>
+          <p><strong>Stand:</strong> 13. Dezember 2026</p>
 
           <h2>Geltungsbereich und aktueller Umfang</h2>
           <p>
@@ -442,8 +442,10 @@ function TermsPage() {
             Nach der Anmeldung steht unter <code>quiz.html</code> ein Allgemeinwissen-Quiz
             mit den Zertifikat-Stufen Bronze (25 Fragen), Silber (50 Fragen) und Gold
             (100 Fragen), Leben, drei Jokern und kurzen Antworterklärungen zur Verfügung.
-            Antworten, Erklärungen, Leben, Joker und Punktestand einer Runde werden nur
-            lokal im aktiven Browser verarbeitet. Wer eine Zertifikat-Stufe erfolgreich
+            Antworten, Erklärungen, Leben, Joker und Punktestand einer laufenden Runde
+            werden nur lokal in deinem Browser verarbeitet und bis zum Abschluss bzw. Abbruch
+            (maximal 24 Stunden) lokal im Browser zwischengespeichert, damit dein Fortschritt
+            beim Neuladen erhalten bleibt. Wer eine Zertifikat-Stufe erfolgreich
             besteht, erhält ein privates Zertifikat (Zertifikat-ID, Stufe,
             Ausstellungsdatum, einmalig festlegbarer Anzeigename sowie – sofern
             aktiviert – eine digitale ECDSA-Signatur), das ausschließlich im eigenen
@@ -544,9 +546,11 @@ function PrivacyPage() {
             Das Quiz auf <code>quiz.html</code> enthält lokal bereitgestellte
             Allgemeinwissen-Fragen und kurze Erklärungen aus Geografie, Kultur,
             Wissenschaft und IT. Die gewählte Stufe, Antworten, Leben, Joker,
-            Fragenfortschritt und Punktestand einer Runde bleiben im Arbeitsspeicher
-            der geöffneten Seite; beim Neuladen oder Verlassen wird die laufende Runde
-            zurückgesetzt. Wenn du eine Zertifikat-Stufe (Bronze, Silber oder Gold)
+            Fragenfortschritt und Punktestand einer laufenden Runde werden lokal im
+            Browser (<code>localStorage</code>) für maximal 24 Stunden zwischengespeichert,
+            damit der Fortschritt beim Neuladen erhalten bleibt, und beim Beenden oder
+            Abschließen der Runde automatisch gelöscht; eine Übertragung dieser Rundendaten
+            an Server findet nicht statt. Wenn du eine Zertifikat-Stufe (Bronze, Silber oder Gold)
             erfolgreich bestehst, werden Zertifikat-ID, Stufe, Ausstellungsdatum und
             dein einmalig festlegbarer Anzeigename privat in deinen eigenen
             Supabase-Auth-Metadaten (sowie lokal im Browser) gespeichert, damit
