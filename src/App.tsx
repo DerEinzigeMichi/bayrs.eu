@@ -1,9 +1,20 @@
-import { useEffect, useRef, useState } from "react";
-import AuthPage from "./AuthPage";
-import CertificatePage from "./CertificatePage";
-import QuizPage from "./QuizPage";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import bayrsLogo from "./assets/bayrs-logo.jpg";
 import michaelPortrait from "./assets/michael-bayr.jpg";
+
+const AuthPage = lazy(() => import("./AuthPage"));
+const CertificatePage = lazy(() => import("./CertificatePage"));
+const QuizPage = lazy(() => import("./QuizPage"));
+
+const lazyFallback = (
+  <div className="inner-page">
+    <section className="account-page">
+      <div className="account-notice" role="status">
+        <strong>Wird geladen …</strong>
+      </div>
+    </section>
+  </div>
+);
 
 const profileHighlights = [
   {
@@ -174,7 +185,6 @@ function HomePage() {
                 <span>TypeScript &amp; React</span>
                 <span>Web Security</span>
                 <span>Supabase &amp; OAuth</span>
-                <span>DSGVO-bewusst</span>
               </div>
               <div className="profile-hero-actions">
                 <a className="account-button cert-cta-link" href="./contact.html">
@@ -758,7 +768,7 @@ function App() {
       content = <AboutPage />;
       break;
     case "quiz.html":
-      content = <QuizPage />;
+      content = <Suspense fallback={lazyFallback}><QuizPage /></Suspense>;
       break;
     case "contact.html":
       content = <ContactPage />;
@@ -773,10 +783,10 @@ function App() {
       content = <PrivacyPage />;
       break;
     case "konto.html":
-      content = <AuthPage />;
+      content = <Suspense fallback={lazyFallback}><AuthPage /></Suspense>;
       break;
     case "zertifikat.html":
-      content = <CertificatePage />;
+      content = <Suspense fallback={lazyFallback}><CertificatePage /></Suspense>;
       break;
     default:
       content = <HomePage />;
