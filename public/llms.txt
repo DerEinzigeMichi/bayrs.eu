@@ -1,0 +1,14 @@
+# BAYRS — Michael Bayr
+
+> Persönliches Portfolio von Michael Bayr, einem österreichischen IT-Schüler aus Stockerau (Nähe Wien). Schwerpunkt sind moderne Webentwicklung, IT-Sicherheit und ein werbe- sowie kostenfreies Allgemeinwissen-Quiz mit 600 lokalen Fragen.
+
+## Öffentliche Seiten
+- [Startseite](https://bayrs.eu/): Profilübersicht, Schwerpunkte und Einstieg ins Portfolio von Michael Bayr.
+- [Über mich](https://bayrs.eu/about.html): Hintergrund zu IT-Ausbildung, Projekten und Fokus auf Webentwicklung und IT-Sicherheit.
+- [BAYRS-Quiz](https://bayrs.eu/quiz.html): Kostenloses Allgemeinwissen-Quiz mit 600 lokalen Fragen (Bronze, Silber, Gold sowie Freies Training).
+- [Kontakt](https://bayrs.eu/contact.html): Direkte Kontaktmöglichkeit per E-Mail an bayrs.eu@gmail.com.
+
+## Rechtliche Informationen
+- [Impressum](https://bayrs.eu/impressum.html): Offenlegung gemäß § 25 Mediengesetz.
+- [Datenschutz](https://bayrs.eu/datenschutz.html): Informationen zur Datenverarbeitung ohne Tracking und ohne Werbung.
+- [Nutzungsbedingungen](https://bayrs.eu/nutzungsbedingungen.html): Bedingungen zur Nutzung von bayrs.eu.
