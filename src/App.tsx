@@ -1,7 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import bayrsLogo from "./assets/bayrs-logo.jpg";
 import michaelPortrait from "./assets/michael-bayr.jpg";
-import michaelContact from "./assets/michael-contact.jpg";
 import michaelMountain from "./assets/michael-mountain.jpg";
 import michaelPeak from "./assets/michael-peak.jpg";
 import michaelSignature from "./assets/michael-signature.png";
@@ -460,7 +459,7 @@ function ContactPage() {
           </span>
         </div>
         <figure className="hero-portrait contact-portrait">
-          <img src={michaelContact} alt="Michael Bayr" />
+          <img src={michaelPortrait} alt="Michael Bayr" />
           <figcaption>MICHAEL BAYR <span>·</span> KONTAKT</figcaption>
           <span className="portrait-mark" aria-hidden="true">MB.</span>
         </figure>

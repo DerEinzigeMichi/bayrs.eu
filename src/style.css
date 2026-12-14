@@ -997,28 +997,6 @@ body.quiz-focus-active .account-page {
 .hero-portrait.about-mountain-portrait img {
   object-position: center 45%;
 }
-.hero-portrait.contact-portrait {
-  width: 210px;
-  max-width: 210px;
-  height: 264px;
-  border-radius: 22px;
-  justify-self: end;
-}
-.hero-portrait.contact-portrait img {
-  object-position: center 16%;
-}
-.hero-portrait.contact-portrait .portrait-mark {
-  width: 36px;
-  height: 36px;
-  top: 10px;
-  right: 10px;
-  font-size: 11px;
-}
-.hero-portrait.contact-portrait figcaption {
-  left: 14px;
-  bottom: 12px;
-  font-size: 8.5px;
-}
 .about-note {
   padding: 88px max(32px, calc((100% - 1136px) / 2));
   display: grid;
@@ -2164,13 +2142,6 @@ body.quiz-focus-active .account-page {
     max-width: 420px;
     height: auto;
     aspect-ratio: 4 / 5;
-  }
-  .hero-portrait.contact-portrait {
-    width: 170px;
-    max-width: 170px;
-    height: auto;
-    aspect-ratio: 4 / 5;
-    justify-self: start;
   }
   .bayrs-cert-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
   .cert-lookup-panel { grid-template-columns: 1fr; padding: 22px; }
