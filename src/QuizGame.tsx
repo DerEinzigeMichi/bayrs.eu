@@ -24,7 +24,17 @@ type QuizDifficultySelection = QuizDifficulty | "mixed";
 type QuizMode = "knockout" | "practice";
 type QuizStatus = "ready" | "playing" | "answered" | "lost" | "won";
 type StageResult = "correct" | "incorrect" | null;
-type ActiveModal = "none" | "training" | "help" | "certificate";
+type ActiveModal = "none" | "training" | "help" | "certificate" | "certificate-name";
+
+function getLockedCertificateName(certs: StoredCertificatesMap): string | null {
+  for (const tier of ["gold", "silver", "bronze"] as const) {
+    const entry = certs[tier];
+    if (entry?.nameLocked && entry.recipientName.trim()) {
+      return entry.recipientName.trim();
+    }
+  }
+  return null;
+}
 
 interface QuizState {
   questions: QuizQuestion[];
@@ -393,22 +403,46 @@ export default function QuizGame({
   const savedCertificate = savedCertificates[selectedCertTier] ?? getHighestStoredCertificate(savedCertificates);
 
   const openCertificateModal = useCallback(
-    (tier?: CertificateTier) => {
-      if (tier && savedCertificates[tier]) {
+    (tier?: CertificateTier, sourceMap: StoredCertificatesMap = savedCertificates) => {
+      const tiers: CertificateTier[] = (["bronze", "silver", "gold"] as CertificateTier[]).filter(
+        (item) => Boolean(sourceMap[item]),
+      );
+      let resolvedTier = selectedCertTier;
+      if (tier && sourceMap[tier]) {
+        resolvedTier = tier;
         setSelectedCertTier(tier);
-      } else if (earnedCertTiers.length > 0 && !savedCertificates[selectedCertTier]) {
-        setSelectedCertTier(earnedCertTiers[0]);
+      } else if (tiers.length > 0 && !sourceMap[selectedCertTier]) {
+        resolvedTier = tiers[0];
+        setSelectedCertTier(tiers[0]);
       }
+
+      const targetCert = sourceMap[resolvedTier] ?? getHighestStoredCertificate(sourceMap);
+      if (!targetCert) return;
+
+      const lockedName = getLockedCertificateName(sourceMap);
+      if (!targetCert.nameLocked && !lockedName) {
+        const prefill =
+          targetCert.recipientName && targetCert.recipientName !== "BAYRS-Mitglied"
+            ? targetCert.recipientName
+            : getDefaultUserDisplayName(user);
+        setCertificateName(prefill);
+        setActiveModal("certificate-name");
+        return;
+      }
+
       setActiveModal("certificate");
     },
-    [earnedCertTiers, savedCertificates, selectedCertTier],
+    [savedCertificates, selectedCertTier, user],
   );
 
   useEffect(() => {
     const storedMap = loadStoredCertificates(user);
     setSavedCertificates(storedMap);
     const highest = getHighestStoredCertificate(storedMap);
-    if (highest?.recipientName) {
+    const lockedName = getLockedCertificateName(storedMap);
+    if (lockedName) {
+      setCertificateName(lockedName);
+    } else if (highest?.recipientName) {
       setCertificateName(highest.recipientName);
     } else {
       const defaultName = getDefaultUserDisplayName(user);
@@ -418,14 +452,22 @@ export default function QuizGame({
     const params = new URLSearchParams(window.location.search);
     const certParam = params.get("cert");
     if (certParam === "bronze" || certParam === "silver" || certParam === "gold" || certParam === "open") {
-      if (certParam === "bronze" || certParam === "silver" || certParam === "gold") {
-        if (storedMap[certParam]) {
-          setSelectedCertTier(certParam);
+      const target =
+        certParam === "bronze" || certParam === "silver" || certParam === "gold"
+          ? storedMap[certParam]
+          : highest;
+      if (target) {
+        setSelectedCertTier(target.tier ?? "gold");
+        if (target.nameLocked || lockedName) {
           setActiveModal("certificate");
+        } else {
+          const prefill =
+            target.recipientName && target.recipientName !== "BAYRS-Mitglied"
+              ? target.recipientName
+              : getDefaultUserDisplayName(user);
+          setCertificateName(prefill);
+          setActiveModal("certificate-name");
         }
-      } else if (highest) {
-        setSelectedCertTier(highest.tier ?? "gold");
-        setActiveModal("certificate");
       }
       params.delete("cert");
       const nextSearch = params.toString();
@@ -742,22 +784,24 @@ export default function QuizGame({
   }, [mode]);
 
   const awardCertificateForTier = useCallback(
-    async (tier: CertificateTier): Promise<boolean> => {
+    async (tier: CertificateTier): Promise<{ created: boolean; needsNameGate: boolean }> => {
       if (savedCertificates[tier]) {
         setSelectedCertTier(tier);
-        return false;
+        const lockedName = getLockedCertificateName(savedCertificates);
+        return {
+          created: false,
+          needsNameGate: !savedCertificates[tier]?.nameLocked && !lockedName,
+        };
       }
 
       const tierMeta = certificateTierInfo[tier];
-      const existingLocked =
-        Object.values(savedCertificates).find((item) => item?.nameLocked) ??
-        getHighestStoredCertificate(savedCertificates);
+      const existingLockedName = getLockedCertificateName(savedCertificates);
 
       const today = getTodayIsoDate();
       const baseCert: BayrsCertificate = {
         id: generateCertificateId(user.id, today, tier),
         recipientName:
-          existingLocked?.recipientName ||
+          existingLockedName ||
           certificateName.trim() ||
           getDefaultUserDisplayName(user) ||
           "BAYRS-Mitglied",
@@ -766,7 +810,7 @@ export default function QuizGame({
         totalQuestions: tierMeta.totalQuestions,
         difficulty: tierMeta.difficulty,
         tier,
-        nameLocked: existingLocked?.nameLocked,
+        nameLocked: existingLockedName ? true : undefined,
         verified: true,
       };
 
@@ -789,7 +833,7 @@ export default function QuizGame({
           setSavedCertificates(signedMap);
         }
       }
-      return true;
+      return { created: true, needsNameGate: !baseCert.nameLocked };
     },
     [certificateName, savedCertificates, user],
   );
@@ -823,9 +867,12 @@ export default function QuizGame({
           triggerConfetti();
         }
         if (completedTier !== null) {
-          void awardCertificateForTier(completedTier).then((created) => {
+          void awardCertificateForTier(completedTier).then(({ created, needsNameGate }) => {
             if (created) {
               showToast(`🏆 ${certificateTierInfo[completedTier].label}-Zertifikat freigeschaltet!`);
+            }
+            if (needsNameGate) {
+              setActiveModal("certificate-name");
             }
           });
         }
@@ -844,66 +891,89 @@ export default function QuizGame({
   }, [awardCertificateForTier, difficulty, drawReplacementQuestion, mode, showToast, triggerConfetti]);
 
   async function executeSaveCertificateName(cleanedName: string) {
-    if (!savedCertificate || savedCertificate.nameLocked || savingCertName) return;
+    if (!savedCertificate || savingCertName) return;
 
-    const updated: BayrsCertificate = {
-      ...savedCertificate,
-      recipientName: cleanedName,
-      nameLocked: true,
-    };
     setSavingCertName(true);
     setCertificateName(cleanedName);
-    const { nextMap: firstMap, syncedToCloud: firstSynced } = await persistCertificateForTier(
-      user,
-      updated,
-      savedCertificates,
-    );
-    setSavedCertificates(firstMap);
-    let finalCert = updated;
-    let finalSynced = firstSynced;
 
-    if (firstSynced) {
-      const signature = await requestCertificateSignature();
-      if (signature) {
-        finalCert = { ...updated, signature };
-        const { nextMap: signedMap, syncedToCloud: signedSynced } = await persistCertificateForTier(
-          user,
-          finalCert,
-          firstMap,
-        );
-        setSavedCertificates(signedMap);
-        finalSynced = signedSynced;
+    let workingMap: StoredCertificatesMap = { ...savedCertificates };
+    const tiersToUpdate = (["bronze", "silver", "gold"] as CertificateTier[]).filter(
+      (tier) => Boolean(workingMap[tier]),
+    );
+
+    for (const tier of tiersToUpdate) {
+      const existing = workingMap[tier];
+      if (!existing) continue;
+      workingMap[tier] = {
+        ...existing,
+        recipientName: cleanedName,
+        nameLocked: true,
+      };
+    }
+
+    let finalSynced = false;
+    let signedCount = 0;
+
+    for (const tier of tiersToUpdate) {
+      const tierCert = workingMap[tier];
+      if (!tierCert) continue;
+      const { nextMap: savedMap, syncedToCloud } = await persistCertificateForTier(
+        user,
+        tierCert,
+        workingMap,
+      );
+      workingMap = savedMap;
+      finalSynced = finalSynced || syncedToCloud;
+
+      if (syncedToCloud && !tierCert.signature) {
+        const signature = await requestCertificateSignature();
+        if (signature) {
+          const signedCert: BayrsCertificate = { ...tierCert, signature };
+          const { nextMap: signedMap, syncedToCloud: signedSynced } = await persistCertificateForTier(
+            user,
+            signedCert,
+            workingMap,
+          );
+          workingMap = signedMap;
+          finalSynced = finalSynced || signedSynced;
+          signedCount += 1;
+        }
+      } else if (tierCert.signature) {
+        signedCount += 1;
       }
     }
 
+    const activeTier = savedCertificate.tier ?? selectedCertTier;
+    if (workingMap[activeTier]) {
+      const { nextMap: finalMap } = await persistCertificateForTier(
+        user,
+        workingMap[activeTier]!,
+        workingMap,
+      );
+      workingMap = finalMap;
+    }
+
+    setSavedCertificates(workingMap);
     setSavingCertName(false);
+    setActiveModal("certificate");
     showToast(
-      finalCert.signature
-        ? "Name endgültig gespeichert und Zertifikat kryptografisch signiert."
+      signedCount > 0
+        ? "Name für alle Zertifikate gespeichert und kryptografisch signiert."
         : finalSynced
-          ? "Name endgültig auf deinem Zertifikat gespeichert."
-          : "Name endgültig lokal auf deinem Zertifikat gespeichert.",
+          ? "Name endgültig für alle Zertifikate gespeichert."
+          : "Name endgültig lokal gespeichert.",
     );
   }
 
-  function handleSaveCertificateName() {
-    if (!savedCertificate || savedCertificate.nameLocked || savingCertName) return;
+  function handleSaveCertificateName(event?: React.FormEvent<HTMLFormElement>) {
+    event?.preventDefault();
+    if (!savedCertificate || savingCertName) return;
     const cleanedName = certificateName.trim();
     if (!cleanedName) {
-      showToast("Bitte gib zuerst einen Namen für dein Zertifikat ein.");
+      showToast("Bitte gib zuerst einen Namen ein.");
       return;
     }
-    setConfirmDialog({
-      kicker: "NAME FESTLEGEN",
-      title: "Name dauerhaft speichern?",
-      message: `Bist du dir sicher, dass dein Zertifikat permanent mit dem Namen „${cleanedName}“ gespeichert werden soll? Danach kann der Name nicht mehr geändert werden.`,
-      confirmLabel: "Ja, permanent speichern",
-      tone: "default",
-      onConfirm: () => {
-        setConfirmDialog(null);
-        void executeSaveCertificateName(cleanedName);
-      },
-    });
+    void executeSaveCertificateName(cleanedName);
   }
 
   async function executeDeleteCertificate() {
@@ -1324,7 +1394,7 @@ export default function QuizGame({
         >
           <div
             aria-modal="true"
-            className={`quiz-modal${activeModal === "certificate" ? " is-certificate" : ""}`}
+            className={`quiz-modal${activeModal === "certificate" ? " is-certificate" : activeModal === "certificate-name" ? " is-name-gate" : ""}`}
             role="dialog"
             aria-labelledby="quiz-modal-title"
           >
@@ -1407,7 +1477,70 @@ export default function QuizGame({
               </div>
             )}
 
-            {activeModal === "certificate" && (
+            {activeModal === "certificate-name" && savedCertificate && (() => {
+              const previewName = certificateName.trim();
+              const tierMeta = certificateTierInfo[savedCertificate.tier ?? selectedCertTier];
+
+              return (
+                <form className="quiz-modal-body" onSubmit={handleSaveCertificateName}>
+                  <span className="quiz-kicker">✦ ZERTIFIKAT FREIGESCHALTET · NAME FESTLEGEN</span>
+                  <h3 id="quiz-modal-title">Soll dieser Name am Zertifikat stehen?</h3>
+                  <p>
+                    Prüfe deinen Namen direkt in der Live-Vorschau. Er gilt dauerhaft für{" "}
+                    <strong>alle 3 Zertifikate (Bronze, Silber &amp; Gold)</strong> und kann danach
+                    nicht mehr geändert werden.
+                  </p>
+
+                  <div className="quiz-cert-name-form">
+                    <label className="quiz-difficulty quiz-cert-name-field" htmlFor="quiz-cert-name-first">
+                      Vollständiger Name
+                      <input
+                        autoComplete="name"
+                        id="quiz-cert-name-first"
+                        maxLength={60}
+                        onChange={(event) => setCertificateName(event.currentTarget.value)}
+                        placeholder="z. B. Max Mustermann"
+                        required
+                        type="text"
+                        value={certificateName}
+                      />
+                    </label>
+
+                    <div className="quiz-cert-preview-card" aria-live="polite">
+                      <div className="quiz-cert-preview-top">
+                        <span className="bayrs-cert-wordmark">
+                          bayrs<span>.</span>
+                        </span>
+                        <span className="quiz-cert-preview-badge">{tierMeta.badge}</span>
+                      </div>
+                      <span className="quiz-cert-preview-label">VERLIEHEN AN</span>
+                      <div className={`quiz-cert-preview-name${previewName ? "" : " is-empty"}`}>
+                        {previewName || "Dein Name"}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="quiz-modal-actions">
+                    <button
+                      className="quiz-modal-secondary"
+                      onClick={() => setActiveModal("none")}
+                      type="button"
+                    >
+                      Abbrechen
+                    </button>
+                    <button
+                      className="quiz-next"
+                      disabled={!previewName || savingCertName}
+                      type="submit"
+                    >
+                      {savingCertName ? "Wird signiert …" : "Ja, Namen festlegen"}
+                    </button>
+                  </div>
+                </form>
+              );
+            })()}
+
+            {activeModal === "certificate" && savedCertificate?.nameLocked && (
               <div className="quiz-modal-body">
                 {earnedCertTiers.length > 1 && (
                   <div className="quiz-cert-tabs" role="tablist" aria-label="Erreichte Zertifikate">
@@ -1431,41 +1564,12 @@ export default function QuizGame({
                   </div>
                 )}
                 <div className="quiz-cert-controls">
-                  {savedCertificate?.nameLocked ? (
-                    <div className="quiz-cert-locked" role="status">
-                      <span aria-hidden="true">🔒</span>
-                      <span>
-                        Name endgültig festgelegt: <strong>{savedCertificate.recipientName}</strong>
-                      </span>
-                    </div>
-                  ) : (
-                    <label className="quiz-difficulty" htmlFor="quiz-cert-name">
-                      Name auf dem Zertifikat (einmalig festlegbar)
-                      <div className="quiz-cert-name-row">
-                        <input
-                          id="quiz-cert-name"
-                          maxLength={60}
-                          onChange={(event) => setCertificateName(event.currentTarget.value)}
-                          placeholder="z. B. Max Mustermann"
-                          type="text"
-                          value={certificateName}
-                        />
-                        {savedCertificate && (
-                          <button
-                            className="quiz-modal-secondary"
-                            disabled={savingCertName}
-                            onClick={() => void handleSaveCertificateName()}
-                            type="button"
-                          >
-                            {savingCertName ? "Speichern …" : "Namen festlegen"}
-                          </button>
-                        )}
-                      </div>
-                      <span className="quiz-cert-lock-hint">
-                        Hinweis: Nach dem Festlegen kann der Name auf diesem Zertifikat nicht mehr geändert werden.
-                      </span>
-                    </label>
-                  )}
+                  <div className="quiz-cert-locked" role="status">
+                    <span aria-hidden="true">🔒</span>
+                    <span>
+                      Name endgültig festgelegt: <strong>{savedCertificate.recipientName}</strong>
+                    </span>
+                  </div>
                 </div>
 
                 <CertificateCard
