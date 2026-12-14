@@ -195,7 +195,7 @@ function HomePage() {
               </p>
               <div className="profile-tag-row" aria-label="Themenbereiche">
                 <span>TypeScript &amp; React</span>
-                <span>Web Security</span>
+                <span>Web Design</span>
                 <span>Netzwerk &amp; SQL</span>
               </div>
               <div className="profile-hero-actions">
@@ -307,8 +307,9 @@ function AboutPage() {
             </p>
             <p>
               Ich liebe es, anderen bei allen möglichen Dingen behilflich zu sein, und bin ein
-              absoluter <strong>Team- statt Einzelarbeiter</strong> — egal ob beim Lernen,
-              Arbeiten oder bei gemeinsamen Projekten.
+              absoluter <strong>Team- statt Einzelarbeiter</strong> — egal ob beim Lernen, beim
+              Arbeiten oder einfach in der Freizeit: Ich bin viel lieber unter Leuten und im
+              Austausch mit anderen, als mich allein zu beschäftigen.
             </p>
           </div>
           <div className="about-signature-row">
