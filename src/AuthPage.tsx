@@ -71,7 +71,11 @@ export default function AuthPage() {
   const [pendingDeleteProviders, setPendingDeleteProviders] = useState<DeletionProvider[] | null>(null);
   const deletionProcessing = useRef(false);
 
-  async function beginProviderAuthorization(flow: AccountDeletionFlow, provider: DeletionProvider) {
+  async function beginProviderAuthorization(
+    flow: AccountDeletionFlow,
+    provider: DeletionProvider,
+    loginHint?: string,
+  ) {
     if (!supabase) throw new Error("Supabase ist nicht konfiguriert.");
     const pendingFlow = { ...flow, pendingProvider: provider };
     window.sessionStorage.setItem(deletionFlowKey, JSON.stringify(pendingFlow));
@@ -79,7 +83,12 @@ export default function AuthPage() {
       provider,
       options: {
         redirectTo: accountUrl(),
-        ...(provider === "google" ? { scopes: "openid email profile" } : {}),
+        ...(provider === "google"
+          ? {
+              scopes: "openid email profile",
+              ...(loginHint ? { queryParams: { login_hint: loginHint } } : {}),
+            }
+          : {}),
       },
     });
     if (oauthError) throw oauthError;
@@ -126,7 +135,9 @@ export default function AuthPage() {
     }
     if (currentSession.user.id !== flow.userId) {
       window.sessionStorage.removeItem(deletionFlowKey);
-      setError("Die Anbieter-Anmeldung gehört nicht zum selben BAYRS-Konto. Es wurde nichts gelöscht.");
+      setError(
+        "Es wurde nichts gelöscht, weil das falsche Konto angeklickt wurde (man kann nur das Konto löschen, mit dem man zurzeit eingeloggt ist).",
+      );
       return;
     }
     if (!flow.pendingProvider || !currentSession.provider_token) {
@@ -138,7 +149,11 @@ export default function AuthPage() {
     const tokens = { ...flow.tokens, [flow.pendingProvider]: currentSession.provider_token };
     const nextProvider = flow.providers.find((provider) => !tokens[provider]);
     if (nextProvider) {
-      await beginProviderAuthorization({ ...flow, tokens, pendingProvider: nextProvider }, nextProvider);
+      await beginProviderAuthorization(
+        { ...flow, tokens, pendingProvider: nextProvider },
+        nextProvider,
+        currentSession.user.email,
+      );
       return;
     }
 
@@ -321,7 +336,7 @@ export default function AuthPage() {
         startedAt: Date.now(),
       };
       setNotice("Der Löschvorgang startet mit einer erneuten Anbieterbestätigung.");
-      await beginProviderAuthorization(flow, providers[0]);
+      await beginProviderAuthorization(flow, providers[0], session.user.email);
     } catch (deletionError) {
       window.sessionStorage.removeItem(deletionFlowKey);
       setError(deletionError instanceof Error ? deletionError.message : "Die Kontolöschung ist fehlgeschlagen.");
@@ -353,6 +368,8 @@ export default function AuthPage() {
             </p>
           </div>
         )}
+        {notice && !accountDeleted && <p className="account-status" role="status">{notice}</p>}
+        {error && <p className="account-error" role="alert">{error}</p>}
         {supabaseConfigMissing ? (
           <div className="account-notice" role="status">
             <strong>Anmeldung noch nicht eingerichtet</strong>
@@ -466,8 +483,6 @@ export default function AuthPage() {
             </div>
           </div>
         )}
-        {notice && !accountDeleted && <p className="account-status" role="status">{notice}</p>}
-        {error && <p className="account-error" role="alert">{error}</p>}
         <p className="account-legal">
           Bitte lies vor der Anmeldung die{" "}
           <a href="./nutzungsbedingungen.html">Nutzungsbedingungen</a> und die{" "}
@@ -480,7 +495,7 @@ export default function AuthPage() {
         cancelLabel="Abbrechen"
         confirmLabel="Ja, Konto löschen"
         kicker="KONTO LÖSCHEN"
-        message={`Nur dein BAYRS-Konto und die bei BAYRS gespeicherten Kontodaten werden gelöscht. Achtung: Auch ein gespeichertes BAYRS-Zertifikat wird dabei endgültig gelöscht und ist danach unwiderruflich weg. Du musst ${(pendingDeleteProviders ?? []).map((provider) => (provider === "google" ? "Google" : "GitHub")).join(" und ")} nacheinander erneut bestätigen, damit alle Freigaben für BAYRS widerrufen werden können. Deine Anbieter-Konten bleiben unverändert.`}
+        message={`Im nächsten Schritt öffnet sich ein ${(pendingDeleteProviders ?? []).map((provider) => (provider === "google" ? "Google" : "GitHub")).join("- und ")}-Fenster. Bitte wähle dort genau dein aktuell angemeldetes Konto (${session?.user.email ?? "dein eingeloggtes Konto"}) aus, damit dieses BAYRS-Konto und die Freigabe bei BAYRS gelöscht werden. Nur dein BAYRS-Konto (inkl. gespeicherter BAYRS-Zertifikate) wird endgültig gelöscht; dein Anbieter-Konto selbst bleibt unverändert.`}
         onCancel={() => setPendingDeleteProviders(null)}
         onConfirm={() => void confirmDeleteAccount()}
         open={pendingDeleteProviders !== null}
