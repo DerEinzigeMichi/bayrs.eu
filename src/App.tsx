@@ -748,8 +748,11 @@ function PrivacyPage() {
   );
 }
 
-function App() {
-  const page = window.location.pathname.split("/").pop()?.toLowerCase();
+function App({ initialPage }: { initialPage?: string } = {}) {
+  const page = (
+    initialPage ??
+    (typeof window !== "undefined" ? window.location.pathname.split("/").pop() : "index.html")
+  )?.toLowerCase();
   const currentPage = page === "about.html"
     ? "about"
     : page === "quiz.html"
