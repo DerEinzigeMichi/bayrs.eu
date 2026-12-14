@@ -335,15 +335,21 @@ async function checkPageViewport(cdp, baseUrl, pageKey, viewport) {
       returnByValue: true,
       expression: `(async () => {
         if (document.fonts && document.fonts.ready) await document.fonts.ready;
+
+        window.scrollTo(0, document.body.scrollHeight);
+        await new Promise((r) => setTimeout(r, 120));
         const imgs = Array.from(document.querySelectorAll("img"));
-        await Promise.all(imgs.map((img) => img.complete ? Promise.resolve() : new Promise((res) => {
+        for (const img of imgs) {
+          if (img.loading === "lazy" && (!img.complete || img.naturalWidth === 0)) {
+            img.scrollIntoView({ block: "center" });
+            await new Promise((r) => setTimeout(r, 60));
+          }
+        }
+        await Promise.all(imgs.map((img) => (img.complete && img.naturalWidth > 0) ? Promise.resolve() : new Promise((res) => {
           img.addEventListener("load", res, { once: true });
           img.addEventListener("error", res, { once: true });
           setTimeout(res, 2500);
         })));
-
-        window.scrollTo(0, document.body.scrollHeight);
-        await new Promise((r) => setTimeout(r, 120));
         window.scrollTo(0, 0);
         await new Promise((r) => setTimeout(r, 120));
 

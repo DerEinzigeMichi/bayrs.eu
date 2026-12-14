@@ -294,9 +294,22 @@ export default function AuthPage() {
 
   async function deleteAccount() {
     if (!supabase || !session) return;
-    setBusy(true);
     setError("");
     setNotice("");
+    const localIdentities = session.user.identities;
+    if (localIdentities && localIdentities.length > 0) {
+      const providers = deletionProviders.filter((provider) =>
+        localIdentities.some((identity) => identity.provider === provider),
+      );
+      if (providers.length === 0) {
+        setError("Für dieses BAYRS-Konto wurde keine unterstützte Google- oder GitHub-Identität gefunden.");
+        return;
+      }
+      setPendingDeleteProviders(providers);
+      return;
+    }
+
+    setBusy(true);
     try {
       const { data, error: userError } = await supabase.auth.getUser();
       if (userError || !data.user) {

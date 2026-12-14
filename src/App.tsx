@@ -178,7 +178,7 @@ function HomePage() {
           <div className="profile-hero-banner" aria-hidden="true" />
           <div className="profile-hero-body">
             <figure className="profile-avatar">
-              <img src={michaelPortrait} alt="Michael Bayr" />
+              <img src={michaelPortrait} alt="Michael Bayr" decoding="async" />
             </figure>
             <div className="profile-hero-main">
               <div className="profile-headline-row">
@@ -269,7 +269,7 @@ function HomePage() {
           </a>
         </div>
         <figure className="brand-logo-frame">
-          <img src={bayrsLogo} alt="BAYRS-Logo mit stilisiertem B und Schriftzug" />
+          <img src={bayrsLogo} alt="BAYRS-Logo mit stilisiertem B und Schriftzug" loading="lazy" decoding="async" />
         </figure>
       </section>
     </>
@@ -322,6 +322,7 @@ function AboutPage() {
                 src={michaelSignature}
                 alt="Unterschrift Michael Bayr"
                 className="about-signature-img"
+                decoding="async"
               />
               <span className="about-signature-name">Michael „Michi“ Bayr</span>
             </div>
@@ -332,7 +333,7 @@ function AboutPage() {
         </div>
 
         <figure className="hero-portrait about-mountain-portrait">
-          <img src={michaelMountain} alt="Michael Bayr in den Bergen" />
+          <img src={michaelMountain} alt="Michael Bayr in den Bergen" decoding="async" />
           <figcaption>
             MICHAEL BAYR · 18 <span>·</span> NÖ / ÖSTERREICH
           </figcaption>
@@ -413,7 +414,7 @@ function AboutPage() {
               ))}
             </div>
             <figure className="about-peak-figure">
-              <img src={michaelPeak} alt="Berggipfel im Abendlicht" />
+              <img src={michaelPeak} alt="Berggipfel im Abendlicht" loading="lazy" decoding="async" />
               <figcaption>Selbst fotografiert</figcaption>
             </figure>
           </article>
@@ -460,7 +461,7 @@ function ContactPage() {
           </span>
         </div>
         <figure className="hero-portrait contact-portrait">
-          <img src={michaelPortrait} alt="Michael Bayr" />
+          <img src={michaelPortrait} alt="Michael Bayr" decoding="async" />
           <figcaption>MICHAEL BAYR <span>·</span> KONTAKT</figcaption>
           <span className="portrait-mark" aria-hidden="true">MB.</span>
         </figure>

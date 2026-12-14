@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
-import QuizGame from "./QuizGame";
 import { supabase, supabaseConfigMissing } from "./supabase";
+
+const QuizGame = lazy(() => import("./QuizGame"));
 
 export default function QuizPage() {
   const [session, setSession] = useState<Session | null>(null);
@@ -64,7 +65,16 @@ export default function QuizPage() {
                 </div>
               </div>
             )}
-            <QuizGame onFocusModeChange={setIsFocusPlaying} user={session.user} />
+            <Suspense
+              fallback={
+                <div className="account-notice" role="status">
+                  <strong>Quiz wird geladen …</strong>
+                  <p>Fragen und Spielstand werden vorbereitet.</p>
+                </div>
+              }
+            >
+              <QuizGame onFocusModeChange={setIsFocusPlaying} user={session.user} />
+            </Suspense>
           </div>
         ) : (
           <div className="quiz-public-shell">
