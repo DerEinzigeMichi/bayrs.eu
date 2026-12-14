@@ -1,6 +1,10 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import bayrsLogo from "./assets/bayrs-logo.jpg";
 import michaelPortrait from "./assets/michael-bayr.jpg";
+import michaelContact from "./assets/michael-contact.jpg";
+import michaelMountain from "./assets/michael-mountain.jpg";
+import michaelPeak from "./assets/michael-peak.jpg";
+import michaelSignature from "./assets/michael-signature.png";
 
 const AuthPage = lazy(() => import("./AuthPage"));
 const CertificatePage = lazy(() => import("./CertificatePage"));
@@ -16,18 +20,26 @@ const lazyFallback = (
   </div>
 );
 
-const profileHighlights = [
+const homeFocusCards = [
   {
-    kicker: "AUSBILDUNG & FOKUS",
-    title: "IT-Schüler (Nähe Wien)",
-    text: "Ich beschäftige mich mit moderner Webentwicklung, IT-Sicherheit, sauberer Code-Struktur und datensparsamen Online-Lösungen.",
-    tags: ["TypeScript", "React", "Web Security", "Datenschutz"],
+    kicker: "01 · SCHWERPUNKT",
+    title: "Web & Software",
+    text: "Moderne Web-Apps und Softwareentwicklung — sauber strukturiert und praxisnah umgesetzt.",
+    tags: ["React", "TypeScript", "Angular", "Java", "Python"],
   },
   {
-    kicker: "EIGENES PROJEKT",
-    title: "bayrs.eu & Zertifikat-System",
-    text: "Mein persönliches Web-Projekt ohne Tracking oder Werbung — mit lokalem Wissens-Quiz, OAuth-Anmeldung über Supabase und kryptografischer ECDSA-Signaturprüfung.",
-    tags: ["Vite", "Supabase Auth", "Web Crypto", "GitHub Pages"],
+    kicker: "02 · PRAXIS",
+    title: "Netzwerk & Security",
+    text: "MikroTik-Netzwerke, SQL-Datenbanken, OAuth mit PKCE und kryptografisch signierte Zertifikate auf bayrs.eu.",
+    tags: ["MikroTik", "SQL", "OAuth + PKCE", "Web Crypto"],
+  },
+  {
+    kicker: "03 · MEHR ÜBER MICH",
+    title: "Wer hinter der Seite steckt",
+    text: "Meine persönliche Vorstellung, Stärken, Schwächen, Hobbys und Infos zur HTL Hollabrunn findest du auf „Über mich“.",
+    tags: ["HTL Hollabrunn", "Teamarbeit", "18 Jahre"],
+    href: "./about.html",
+    ctaLabel: "Zu Über mich ↗",
   },
 ];
 
@@ -173,25 +185,26 @@ function HomePage() {
               <div className="profile-headline-row">
                 <div>
                   <span className="eyebrow">
-                    <span className="status-dot" aria-hidden="true" /> IT-SCHÜLER · NÄHE WIEN, ÖSTERREICH
+                    <span className="status-dot" aria-hidden="true" /> IT-SCHÜLER · HTL HOLLABRUNN · NÄHE WIEN
                   </span>
                   <h1>Michael Bayr</h1>
                 </div>
               </div>
               <p className="profile-role">
-                IT-Schüler · Fokus auf moderne Webentwicklung, IT-Sicherheit &amp; datensparsame Web-Apps
+                18 Jahre, angehender IT-Absolvent &amp; Teamarbeiter — hier findest du meine
+                Schwerpunkte, mein Wissenstest-Quiz und den direkten Kontakt zu mir.
               </p>
               <div className="profile-tag-row" aria-label="Themenbereiche">
                 <span>TypeScript &amp; React</span>
                 <span>Web Security</span>
-                <span>Supabase &amp; OAuth</span>
+                <span>Netzwerk &amp; SQL</span>
               </div>
               <div className="profile-hero-actions">
-                <a className="account-button cert-cta-link" href="./contact.html">
-                  Kontakt aufnehmen
+                <a className="account-button cert-cta-link" href="./about.html">
+                  Über mich →
                 </a>
-                <a className="quiz-modal-secondary cert-cta-link" href="./about.html">
-                  Über mich
+                <a className="quiz-modal-secondary cert-cta-link" href="./contact.html">
+                  Kontakt aufnehmen
                 </a>
               </div>
             </div>
@@ -199,9 +212,9 @@ function HomePage() {
         </div>
       </section>
 
-      <section className="profile-sections" id="profil" aria-label="Profil und Projekte">
-        <div className="profile-grid">
-          {profileHighlights.map((item) => (
+      <section className="profile-sections" id="profil" aria-label="Schwerpunkte und Projekt">
+        <div className="profile-grid home-focus-grid">
+          {homeFocusCards.map((item) => (
             <article className="profile-info-card" data-reveal key={item.title}>
               <span className="section-label">{item.kicker}</span>
               <h2>{item.title}</h2>
@@ -211,6 +224,11 @@ function HomePage() {
                   <span key={tag}>{tag}</span>
                 ))}
               </div>
+              {item.href && item.ctaLabel && (
+                <a className="home-card-link" href={item.href}>
+                  {item.ctaLabel}
+                </a>
+              )}
             </article>
           ))}
         </div>
@@ -260,75 +278,145 @@ function HomePage() {
 }
 
 function AboutPage() {
-  const aboutCards = [
-    {
-      kicker: "AUSBILDUNG & FOKUS",
-      title: "IT-Ausbildung & Web-Praxis",
-      text: "In meiner IT-Ausbildung und in eigenen Projekten beschäftige ich mich vor allem mit moderner Webentwicklung, TypeScript, React und sauber strukturierten Schnittstellen.",
-      tags: ["TypeScript", "React", "Vite", "Clean Code"],
-    },
-    {
-      kicker: "SICHERHEIT & DATENSCHUTZ",
-      title: "Security by Design",
-      text: "Mich interessiert, wie Web-Apps ohne unnötige Daten auskommen: strenge CSP-Regeln, OAuth mit PKCE, kryptografisch signierte Zertifikate und keine Tracking-Skripte.",
-      tags: ["OAuth + PKCE", "CSP", "ECDSA P-256", "Datensparsam"],
-    },
-    {
-      kicker: "PROJEKT BAYRS.EU",
-      title: "Vom Portfolio zum Quiz",
-      text: "bayrs.eu ist mein persönlicher Platz zum Ausprobieren — vom LinkedIn-artigen Profil bis zum 600-Fragen-Quiz mit Bronze-, Silber- und Gold-Zertifikaten.",
-      tags: ["600 Fragen", "3 Stufen", "0 € Betrieb"],
-    },
-    {
-      kicker: "ABSEITS VOM BILDSCHIRM",
-      title: "Draußen unterwegs",
-      text: "Den Ausgleich zum Code finde ich draußen in der Natur rund um Wien und Niederösterreich — beim Wandern, Unterwegssein und Entdecken neuer Ecken.",
-      tags: ["Wien & NÖ", "Draußen", "Ausgleich"],
-    },
+  const webSkills = ["HTML", "CSS", "JavaScript", "TypeScript", "React", "Angular", "Vite"];
+  const softwareSkills = ["Java", "JavaFX", "Python", "SQL", "Git & GitHub"];
+  const networkSkills = ["MikroTik", "Netzwerktechnik", "Web Security & OAuth"];
+  const hobbies = [
+    "🎾 Tennis",
+    "🏐 Volleyball",
+    "🏋️ Krafttraining",
+    "⛷️ Schifahren",
+    "🎹 Klavier",
+    "🥾 Wandern",
+    "📷 Fotografieren",
   ];
 
   return (
     <div className="inner-page">
-      <section className="about-page page-hero" data-reveal>
-        <div className="about-copy">
-          <span className="section-label">ÜBER MICH · NÄHE WIEN, ÖSTERREICH</span>
+      <section className="about-personal-hero" data-reveal>
+        <div className="about-letter-card">
+          <span className="section-label">HTL HOLLABRUNN · ABTEILUNG INFORMATIONSTECHNOLOGIE</span>
           <h1>
-            Michael Bayr<span className="highlight">.</span>
+            Hallo, ich bin Michi<span className="highlight">.</span>
           </h1>
-          <p>
-            Ich bin Michael, IT-Schüler aus Stockerau bei Wien. Auf bayrs.eu verbinde ich mein
-            persönliches Profil mit konkreten Projekten rund um Webentwicklung, IT-Sicherheit und
-            einem eigenen Wissensquiz.
-          </p>
-          <div className="about-hero-actions">
-            <a className="account-button cert-cta-link" href="./quiz.html">
-              Zum Quiz &amp; Zertifikat ↗
-            </a>
-            <a className="quiz-modal-secondary cert-cta-link" href="./contact.html">
-              Kontakt aufnehmen
+          <div className="about-letter-copy">
+            <p>
+              Ich bin derzeit <strong>18 Jahre alt</strong>, besuche die{" "}
+              <strong>HTL Hollabrunn</strong> und schließe dieses Jahr in der Abteilung
+              Informationstechnologie ab. Ich bin schon gespannt, wie mein Weg in Zukunft
+              aussehen wird.
+            </p>
+            <p>
+              Ich liebe es, anderen bei allen möglichen Dingen behilflich zu sein, und bin ein
+              absoluter <strong>Team- statt Einzelarbeiter</strong> — egal ob beim Lernen,
+              Arbeiten oder bei gemeinsamen Projekten.
+            </p>
+          </div>
+          <div className="about-signature-row">
+            <div className="about-signature-block">
+              <p>
+                Falls du Fragen zu mir oder meinem Lebenslauf hast, freue ich mich sehr, diese zu
+                beantworten! Vielen Dank.
+              </p>
+              <img
+                src={michaelSignature}
+                alt="Unterschrift Michael Bayr"
+                className="about-signature-img"
+              />
+              <span className="about-signature-name">Michael „Michi“ Bayr</span>
+            </div>
+            <a className="account-button cert-cta-link" href="./contact.html">
+              Kontakt aufnehmen ↗
             </a>
           </div>
         </div>
-        <figure className="hero-portrait">
-          <img src={michaelPortrait} alt="Michael Bayr am Wasser vor einer Felskulisse" />
-          <figcaption>MICHAEL BAYR <span>·</span> NÄHE WIEN, ÖSTERREICH</figcaption>
+
+        <figure className="hero-portrait about-mountain-portrait">
+          <img src={michaelMountain} alt="Michael Bayr in den Bergen" />
+          <figcaption>
+            MICHAEL BAYR · 18 <span>·</span> NÖ / ÖSTERREICH
+          </figcaption>
           <span className="portrait-mark" aria-hidden="true">MB.</span>
         </figure>
       </section>
-      <section className="about-cards-section" aria-label="Mehr über Michael Bayr">
-        <div className="profile-grid">
-          {aboutCards.map((card) => (
-            <article className="profile-info-card" data-reveal key={card.title}>
-              <span className="section-label">{card.kicker}</span>
-              <h2>{card.title}</h2>
-              <p>{card.text}</p>
-              <div className="profile-tag-row">
-                {card.tags.map((tag) => (
-                  <span key={tag}>{tag}</span>
-                ))}
+
+      <section className="about-cards-section" aria-label="Stärken, Kenntnisse und Hobbys">
+        <div className="about-bento-grid">
+          <article className="profile-info-card about-traits-card" data-reveal>
+            <span className="section-label">ARBEITSWEISE</span>
+            <h2>Stärken &amp; Schwächen</h2>
+
+            <div className="about-trait-group">
+              <h3 className="is-strength">Meine Stärken</h3>
+              <ul className="about-trait-list">
+                <li>Teamfähigkeit</li>
+                <li>Empathie</li>
+                <li>Schnell lernfähig</li>
+                <li>Großes Interesse an Dingen, die ich noch nicht so gut kann</li>
+              </ul>
+            </div>
+
+            <div className="about-trait-group">
+              <h3 className="is-weakness">Meine Schwächen</h3>
+              <ul className="about-trait-list">
+                <li>Perfektionismus</li>
+                <li>Hohe Selbstkritik</li>
+              </ul>
+            </div>
+
+            <div className="about-neither-box">
+              <strong>Weder noch</strong>
+              <p>
+                Wenn ich ein Problem erkannt habe, höre ich erst auf einen Lösungsweg zu finden,
+                wenn das Problem gelöst ist.
+              </p>
+            </div>
+          </article>
+
+          <article className="profile-info-card" data-reveal>
+            <span className="section-label">TECHNIK &amp; PRAXIS</span>
+            <h2>Kenntnisse</h2>
+            <div className="about-skill-groups">
+              <div className="about-skill-group">
+                <h3>Webentwicklung</h3>
+                <div className="profile-tag-row">
+                  {webSkills.map((skill) => (
+                    <span key={skill}>{skill}</span>
+                  ))}
+                </div>
               </div>
-            </article>
-          ))}
+              <div className="about-skill-group">
+                <h3>Software &amp; Datenbanken</h3>
+                <div className="profile-tag-row">
+                  {softwareSkills.map((skill) => (
+                    <span key={skill}>{skill}</span>
+                  ))}
+                </div>
+              </div>
+              <div className="about-skill-group">
+                <h3>Netzwerk &amp; Security</h3>
+                <div className="profile-tag-row">
+                  {networkSkills.map((skill) => (
+                    <span key={skill}>{skill}</span>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <article className="profile-info-card about-hobbies-card" data-reveal>
+            <span className="section-label">AUSGLEICH &amp; FOTOGRAFIE</span>
+            <h2>Hobbys</h2>
+            <div className="profile-tag-row">
+              {hobbies.map((hobby) => (
+                <span key={hobby}>{hobby}</span>
+              ))}
+            </div>
+            <figure className="about-peak-figure">
+              <img src={michaelPeak} alt="Berggipfel im Abendlicht" />
+              <figcaption>Selbst fotografiert</figcaption>
+            </figure>
+          </article>
         </div>
       </section>
     </div>
@@ -371,7 +459,11 @@ function ContactPage() {
             {copiedEmail ? "E-Mail-Adresse bayrs.eu@gmail.com in die Zwischenablage kopiert." : ""}
           </span>
         </div>
-        <div className="contact-orb" aria-hidden="true">B.</div>
+        <figure className="hero-portrait contact-portrait">
+          <img src={michaelContact} alt="Michael Bayr" />
+          <figcaption>MICHAEL BAYR <span>·</span> KONTAKT</figcaption>
+          <span className="portrait-mark" aria-hidden="true">MB.</span>
+        </figure>
       </section>
     </div>
   );
