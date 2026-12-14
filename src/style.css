@@ -865,15 +865,6 @@ body.quiz-focus-active .account-page {
   font: 600 12px var(--mono);
   letter-spacing: .04em;
 }
-.about-mountain-portrait {
-  height: 100%;
-  min-height: 430px;
-  max-width: none;
-  justify-self: stretch;
-}
-.about-mountain-portrait img {
-  object-position: center 45%;
-}
 .about-bento-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -961,9 +952,6 @@ body.quiz-focus-active .account-page {
   color: var(--muted);
   font: 500 12px var(--display);
 }
-.contact-portrait img {
-  object-position: center 22%;
-}
 .hero-portrait {
   height: 470px;
   max-width: 390px;
@@ -997,6 +985,39 @@ body.quiz-focus-active .account-page {
   -webkit-backdrop-filter: blur(12px);
   color: #67e8f9;
   font: 700 13px var(--display);
+}
+.hero-portrait.about-mountain-portrait {
+  height: 100%;
+  min-height: 460px;
+  max-width: none;
+  width: 100%;
+  justify-self: stretch;
+  align-self: stretch;
+}
+.hero-portrait.about-mountain-portrait img {
+  object-position: center 45%;
+}
+.hero-portrait.contact-portrait {
+  width: 210px;
+  max-width: 210px;
+  height: 264px;
+  border-radius: 22px;
+  justify-self: end;
+}
+.hero-portrait.contact-portrait img {
+  object-position: center 16%;
+}
+.hero-portrait.contact-portrait .portrait-mark {
+  width: 36px;
+  height: 36px;
+  top: 10px;
+  right: 10px;
+  font-size: 11px;
+}
+.hero-portrait.contact-portrait figcaption {
+  left: 14px;
+  bottom: 12px;
+  font-size: 8.5px;
 }
 .about-note {
   padding: 88px max(32px, calc((100% - 1136px) / 2));
@@ -2121,7 +2142,7 @@ body.quiz-focus-active .account-page {
   .profile-avatar { width: 148px; height: 148px; margin-top: -68px; }
   .profile-sections { padding: 8px 28px 36px; }
   .about-personal-hero { grid-template-columns: 1fr; padding: 36px 28px 12px; }
-  .about-mountain-portrait { min-height: 360px; max-height: 440px; }
+  .hero-portrait.about-mountain-portrait { height: auto; min-height: 360px; max-height: 440px; max-width: 100%; }
   .about-cards-section { padding: 8px 28px 60px; }
   .profile-grid,
   .home-focus-grid,
@@ -2143,6 +2164,13 @@ body.quiz-focus-active .account-page {
     max-width: 420px;
     height: auto;
     aspect-ratio: 4 / 5;
+  }
+  .hero-portrait.contact-portrait {
+    width: 170px;
+    max-width: 170px;
+    height: auto;
+    aspect-ratio: 4 / 5;
+    justify-self: start;
   }
   .bayrs-cert-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
   .cert-lookup-panel { grid-template-columns: 1fr; padding: 22px; }
@@ -2258,7 +2286,7 @@ body.quiz-focus-active .account-page {
   .about-page { padding: 48px 20px 44px; gap: 28px; }
   .about-personal-hero { padding: 28px 20px 8px; gap: 20px; }
   .about-letter-card { padding: 24px 18px; }
-  .about-mountain-portrait { min-height: 300px; max-height: 360px; }
+  .hero-portrait.about-mountain-portrait { min-height: 300px; max-height: 360px; }
   .about-cards-section { padding: 8px 20px 56px; }
   .about-copy h1, .contact-page h1 { font-size: clamp(42px, 12vw, 68px); letter-spacing: -.055em; }
   .contact-page {
