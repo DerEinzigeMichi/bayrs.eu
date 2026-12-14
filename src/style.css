@@ -997,6 +997,15 @@ body.quiz-focus-active .account-page {
 .hero-portrait.about-mountain-portrait img {
   object-position: center 45%;
 }
+.hero-portrait.contact-portrait {
+  width: 100%;
+  max-width: 390px;
+  height: 450px;
+  justify-self: end;
+}
+.hero-portrait.contact-portrait img {
+  object-position: center 32%;
+}
 .about-note {
   padding: 88px max(32px, calc((100% - 1136px) / 2));
   display: grid;
@@ -1010,7 +1019,7 @@ body.quiz-focus-active .account-page {
   min-height: 560px;
   padding: 96px max(32px, calc((100% - 1136px) / 2));
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1.15fr) minmax(280px, 390px);
   align-items: center;
   gap: 48px;
 }
@@ -2136,12 +2145,24 @@ body.quiz-focus-active .account-page {
     gap: 32px;
     padding: 56px 28px 64px;
   }
+  .contact-page {
+    min-height: 0;
+    grid-template-columns: 1fr;
+    gap: 32px;
+    padding: 64px 28px 72px;
+  }
   .hero-portrait {
     justify-self: center;
     width: 100%;
     max-width: 420px;
     height: auto;
     aspect-ratio: 4 / 5;
+  }
+  .hero-portrait.contact-portrait {
+    height: auto;
+    max-width: 380px;
+    aspect-ratio: 4 / 5;
+    justify-self: center;
   }
   .bayrs-cert-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
   .cert-lookup-panel { grid-template-columns: 1fr; padding: 22px; }
