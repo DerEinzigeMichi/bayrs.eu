@@ -973,7 +973,17 @@ export default function QuizGame({
       showToast("Bitte gib zuerst einen Namen ein.");
       return;
     }
-    void executeSaveCertificateName(cleanedName);
+    setConfirmDialog({
+      kicker: "NAME ENDGÜLTIG BESTÄTIGEN",
+      title: "Name überprüft?",
+      message: `Soll „${cleanedName}“ wirklich dauerhaft auf deinem Zertifikat stehen? Der Name gilt für alle 3 Stufen (Bronze, Silber & Gold) und kann danach nicht mehr geändert werden.`,
+      confirmLabel: "Ja, endgültig speichern",
+      tone: "default",
+      onConfirm: () => {
+        setConfirmDialog(null);
+        void executeSaveCertificateName(cleanedName);
+      },
+    });
   }
 
   async function executeDeleteCertificate() {
